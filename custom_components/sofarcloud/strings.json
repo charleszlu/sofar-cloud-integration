@@ -1,0 +1,70 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to SofarCloud",
+        "description": "Enter your SofarCloud application and account credentials.",
+        "data": {
+          "app_id": "App ID",
+          "app_secret": "App Secret",
+          "account_name": "Account Name",
+          "account_type": "Account Type",
+          "password": "Password",
+          "base_url": "Base URL"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate SofarCloud",
+        "description": "Update your secret and password.",
+        "data": {
+          "app_secret": "App Secret",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid authentication credentials",
+      "cannot_connect": "Cannot connect to SofarCloud",
+      "rate_limited": "SofarCloud rate limit reached",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This account and base URL are already configured",
+      "reauth_successful": "Reauthentication successful"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SofarCloud options",
+        "description": "Warning: enabling controls allows Home Assistant to send real remote inverter commands.",
+        "data": {
+          "scan_interval_seconds": "Scan interval (seconds)",
+          "enable_unknown_sensors": "Enable unknown sensors",
+          "enable_lifetime_energy_sensors": "Enable synthetic lifetime energy sensors",
+          "enable_initial_daily_energy_backfill": "Backfill first daily sample into lifetime totals",
+          "energy_correction_tolerance_kwh": "Same-day correction tolerance (kWh)",
+          "energy_reset_near_zero_threshold_kwh": "Reset near-zero threshold (kWh)",
+          "lifetime_energy_sensor_fields": "Daily source fields for lifetime totals",
+          "enable_control_entities": "Enable control entities",
+          "acknowledge_control_risk": "I understand and accept the risk of remote inverter control",
+          "alarm_history_days": "Alarm history lookback (days)",
+          "alarm_poll_window_hours": "Alarm poll window (hours)",
+          "enable_alarm_events": "Enable alarm events",
+          "enable_alarm_notifications": "Enable alarm notifications",
+          "notify_alarm_levels": "Notify alarm levels",
+          "max_alarm_attribute_items": "Max alarm attribute items"
+        },
+        "data_description": {
+          "scan_interval_seconds": "How often the integration polls SofarCloud. Allowed range: 60-3600 seconds.",
+          "enable_lifetime_energy_sensors": "Create synthetic monotonic lifetime energy sensors from daily-reset SofarCloud fields.",
+          "enable_initial_daily_energy_backfill": "When enabled, the first valid daily sample is added to the synthetic lifetime total.",
+          "energy_correction_tolerance_kwh": "Small same-day negative corrections up to this amount are ignored.",
+          "energy_reset_near_zero_threshold_kwh": "A daily value below this threshold can be treated as a daily reset.",
+          "lifetime_energy_sensor_fields": "Choose which daily energy fields feed synthetic lifetime totals.",
+          "notify_alarm_levels": "Alarm levels that trigger Home Assistant persistent notifications."
+        }
+      }
+    }
+  }
+}

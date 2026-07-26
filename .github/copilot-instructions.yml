@@ -1,0 +1,218 @@
+# Copilot Chat instruction file for generating a SofarCloud Python client
+# Source of truth: /custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml
+
+project:
+  name: sofarcloud-python-client
+  description: Typed Python client for the SofarCloud Open API
+  source_of_truth: /custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml
+  language: python
+
+copilot:
+  role: production-quality Python SDK engineer
+  primary_instruction: >
+    Build the client strictly from the OpenAPI specification. Do not invent endpoints,
+    fields, request bodies, response structures, or refresh-token behavior that is not
+    present in /custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml. When the API contract is ambiguous,
+    add clear documentation and safe abstractions rather than guessing.
+
+package:
+  recommended_structure:
+    - custom_components/sofarcloud/__init__.py
+    - custom_components/sofarcloud/client.py
+    - custom_components/sofarcloud/coordinator.py
+    - custom_components/sofarcloud/binary_sensor.py
+    - custom_components/sofarcloud/sensor.py
+    - custom_components/sofarcloud/event.py
+    - custom_components/sofarcloud/core/client.py
+    - custom_components/sofarcloud/core/_client_impl.py
+    - custom_components/sofarcloud/core/models.py
+    - custom_components/sofarcloud/core/enums.py
+    - custom_components/sofarcloud/core/exceptions.py
+    - custom_components/sofarcloud/core/auth.py
+    - custom_components/sofarcloud/core/alarm.py
+    - custom_components/sofarcloud/core/definitions.py
+    - tests/
+    - README.md
+
+api:
+  base_url_default: https://eu.sofarcloud.com/api/openapi
+  auth_scheme: bearer
+  success_codes:
+    - "0"
+    - "200"
+  common_response_wrapper:
+    fields:
+      - traceId
+      - code
+      - message
+      - data
+  rate_limit:
+    requests_per_second: 3
+    behavior: enforce client-side throttling
+
+implementation:
+  http:
+    library: httpx
+    client_type: sync
+    async_ready_structure: true
+    timeout: configurable
+    transient_retry:
+      enabled: true
+      applies_to:
+        - network_errors
+        - 5xx_responses
+      strategy: bounded_exponential_backoff
+      max_attempts: 3
+    unsafe_command_retry:
+      default: false
+      note: Do not retry device command endpoints unless explicitly configured.
+
+  authentication:
+    initial_authentication:
+      endpoint: POST /account/v2/token
+      method_name: authenticate
+    send_authorization_header_on_all_non_token_requests: true
+    authorization_header_format: "Bearer <access_token>"
+    token_lifetimes:
+      access_token_days: 30
+      refresh_token_days: 60
+    token_tracking:
+      track_issue_time: true
+      track_access_token_expiry: true
+      track_refresh_token_expiry: true
+    proactive_refresh:
+      enabled: true
+      safety_margin: 24h
+      behavior: >
+        Before each authenticated request, check whether the access token is near expiry.
+        If the OpenAPI spec defines a refresh-token endpoint, use it. If no refresh-token
+        endpoint is defined, re-authenticate using the configured credentials.
+    auth_failure_retry:
+      enabled: true
+      max_retries: 1
+      behavior: >
+        On an authentication failure, attempt one token refresh or re-authentication,
+        then retry the original request once. Do not retry endlessly.
+    refresh_token_endpoint_policy: >
+      First inspect the OpenAPI spec. If a refresh-token endpoint exists, implement it.
+      If it does not exist, do not invent one. Provide a TokenManager abstraction and
+      either fall back to credential re-authentication or raise NotImplementedError for
+      refresh-by-refresh-token with clear documentation.
+    secrets:
+      never_log:
+        - appSecret
+        - password
+        - access_token
+        - refresh_token
+        - Authorization header
+
+  token_store:
+    interface_required: true
+    default_implementation: in-memory
+    extensibility: >
+      Provide a TokenStore interface so callers can persist tokens externally, for
+      example to a file, keyring, database, or secrets manager. The default implementation
+      should store tokens in memory only.
+
+  response_handling:
+    unwrap_common_response: true
+    success_condition: code is "0" or "200"
+    non_success_exception: SofarCloudAPIError
+    include_in_exceptions:
+      - traceId
+      - code
+      - message
+      - endpoint
+      - response_body_snippet
+    auth_exception: SofarCloudAuthError
+    rate_limit_exception: SofarCloudRateLimitError
+    unknown_fields: allow
+
+  models:
+    library: pydantic
+    permissive_unknown_fields: true
+    use_enums_for:
+      - device types
+      - station states
+      - station types
+      - grid types
+      - alarm levels
+      - work modes
+      - time types
+    inconsistent_types_policy: >
+      Where the OpenAPI spec allows or examples show IDs or timestamps as either strings
+      or integers, use union-compatible typing such as str | int.
+
+  pagination:
+    pageable_fields:
+      page: page number
+      pageSize: page size
+    iterator_helpers: true
+    stop_conditions:
+      - returned rows are empty
+      - total has been reached
+    use_documented_max_page_sizes: true
+
+public_methods:
+  authentication:
+    - authenticate()
+  account:
+    - get_interfaces()
+  devices:
+    - list_devices()
+    - iter_devices()
+    - get_device_realtime(device_sn)
+    - get_device_statistics(device_sn, time_type, start_time, end_time, params)
+    - get_device_alarms(device_sn, start_timestamp, end_timestamp)
+    - get_device_tree(device_sn=None, device_id=None)
+  stations:
+    - list_stations()
+    - iter_stations()
+    - list_station_devices(station_id)
+    - get_station_realtime(station_id)
+    - get_station_history(station_id, time, time_type, param_list)
+    - create_station(...)
+    - edit_station(...)
+  commands:
+    - power_on_or_off(device_sn, on_off, callback_url=None)
+    - set_power_control(...)
+    - set_energy_storage_mode(...)
+
+testing:
+  framework: pytest
+  http_mocking:
+    preferred:
+      - respx
+      - pytest-httpx
+  required_tests:
+    - authentication obtains and stores access token and refresh token
+    - authenticated requests include Authorization bearer header
+    - token expiry triggers proactive refresh or credential re-authentication
+    - authentication failure causes one refresh/re-authentication and one retry
+    - repeated authentication failure raises SofarCloudAuthError
+    - non-success API code raises SofarCloudAPIError
+    - exceptions include traceId, code, message, endpoint, and response snippet
+    - pagination iterators stop correctly when total is reached
+    - pagination iterators stop correctly when rows are empty
+    - client-side rate limiting does not exceed 3 requests per second
+    - transient 5xx and network errors are retried with bounded backoff
+    - unsafe command endpoints are not retried by default
+    - secrets are not logged
+
+documentation:
+  readme_required: true
+  include:
+    - installation instructions
+    - quick-start authentication example
+    - example using environment variables for appId, appSecret, accountName, accountType, and password
+    - examples for listing devices and stations
+    - token lifecycle behavior
+    - refresh-token limitation if no refresh endpoint exists in the OpenAPI spec
+    - rate limiting behavior
+    - error handling examples
+
+first_copilot_task: >
+  Inspect /custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml and determine whether it defines a refresh-token
+  endpoint. If it does, identify the operationId and request/response models. If it does not,
+  implement credential re-authentication before access-token expiry and leave refresh-by-refresh-token
+  unsupported with a clear NotImplementedError or documentation. Do not invent undocumented endpoints.

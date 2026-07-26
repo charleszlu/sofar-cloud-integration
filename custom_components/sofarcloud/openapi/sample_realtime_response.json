@@ -1,0 +1,424 @@
+{
+  "traceId": "11c09ea9b1884c94",
+  "code": "200",
+  "message": "SUCCESS",
+  "data": {
+    "deviceType": 1,
+    "updateTime": 1785020967,
+    "timezone": "Australia/Sydney",
+    "countryName": "Australia",
+    "power": "10kW",
+    "deviceState": 1,
+    "fieldList": [
+      {
+        "key": "inv$ratedPower",
+        "name": "inv$ratedPower",
+        "unit": "",
+        "value": "10kW"
+      },
+      {
+        "key": "inv$safetyCountry",
+        "name": "inv$safetyCountry",
+        "unit": "",
+        "value": "002-000"
+      },
+      {
+        "key": "inv$safetyCertifiedVersion",
+        "name": "inv$safetyCertifiedVersion",
+        "unit": "",
+        "value": "V2.00_V122305"
+      },
+      {
+        "key": "inv$systemLocalTime",
+        "name": "inv$systemLocalTime",
+        "unit": "",
+        "value": "2026-07-26 09:08:34"
+      },
+      {
+        "key": "inv$status",
+        "name": "inv$status",
+        "unit": "",
+        "value": "2"
+      },
+      {
+        "key": "inv$parallelMode",
+        "name": "inv$parallelMode",
+        "unit": "",
+        "value": "0"
+      },
+      {
+        "key": "inv$comCPUVersion",
+        "name": "inv$comCPUVersion",
+        "unit": "",
+        "value": "V122305"
+      },
+      {
+        "key": "inv$generationToday",
+        "name": "inv$generationToday",
+        "unit": "kWh",
+        "value": "3.32"
+      },
+      {
+        "key": "inv$outSystemGenPower",
+        "name": "inv$outSystemGenPower",
+        "unit": "kW",
+        "value": "3.34"
+      },
+      {
+        "key": "inv$insulationResistance",
+        "name": "inv$insulationResistance",
+        "unit": "kΩ",
+        "value": "478"
+      },
+      {
+        "key": "inv$totalPvPower",
+        "name": "inv$totalPvPower",
+        "unit": "kW",
+        "value": "3.30"
+      },
+      {
+        "key": "inv$pv1Vol",
+        "name": "inv$pv1Vol",
+        "unit": "V",
+        "value": "0.0"
+      },
+      {
+        "key": "inv$pv1Cur",
+        "name": "inv$pv1Cur",
+        "unit": "A",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$pv1Power",
+        "name": "inv$pv1Power",
+        "unit": "kW",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$pv2Vol",
+        "name": "inv$pv2Vol",
+        "unit": "V",
+        "value": "0.0"
+      },
+      {
+        "key": "inv$pv2Cur",
+        "name": "inv$pv2Cur",
+        "unit": "A",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$pv2Power",
+        "name": "inv$pv2Power",
+        "unit": "kW",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$avergeBatSOC",
+        "name": "inv$avergeBatSOC",
+        "unit": "%",
+        "value": "37"
+      },
+      {
+        "key": "inv$avergeBatSOH",
+        "name": "inv$avergeBatSOH",
+        "unit": "%",
+        "value": "99"
+      },
+      {
+        "key": "BatConfig_Depth_of_Discharge",
+        "name": "BatConfig_Depth_of_Discharge",
+        "unit": "%",
+        "value": "10"
+      },
+      {
+        "key": "BatConfig_End_of_Discharge",
+        "name": "BatConfig_End_of_Discharge",
+        "unit": "%",
+        "value": "10"
+      },
+      {
+        "key": "BatConfig_Capacity",
+        "name": "BatConfig_Capacity",
+        "unit": "Ah",
+        "value": "800"
+      },
+      {
+        "key": "inv$chargeToday",
+        "name": "inv$chargeToday",
+        "unit": "kWh",
+        "value": "0.96"
+      },
+      {
+        "key": "inv$dischargeToday",
+        "name": "inv$dischargeToday",
+        "unit": "kWh",
+        "value": "4.90"
+      },
+      {
+        "key": "inv$totalBatPower",
+        "name": "inv$totalBatPower",
+        "unit": "kW",
+        "value": "-1.30"
+      },
+      {
+        "key": "inv$bat1Vol",
+        "name": "inv$bat1Vol",
+        "unit": "V",
+        "value": "391.1"
+      },
+      {
+        "key": "inv$bat1Cur",
+        "name": "inv$bat1Cur",
+        "unit": "A",
+        "value": "-1.72"
+      },
+      {
+        "key": "inv$bat1Power",
+        "name": "inv$bat1Power",
+        "unit": "kW",
+        "value": "-0.67"
+      },
+      {
+        "key": "inv$bat2Vol",
+        "name": "inv$bat2Vol",
+        "unit": "V",
+        "value": "390.9"
+      },
+      {
+        "key": "inv$bat2Cur",
+        "name": "inv$bat2Cur",
+        "unit": "A",
+        "value": "-1.82"
+      },
+      {
+        "key": "inv$bat2Power",
+        "name": "inv$bat2Power",
+        "unit": "kW",
+        "value": "-0.71"
+      },
+      {
+        "key": "inv$bat2Status",
+        "name": "inv$bat2Status",
+        "unit": "",
+        "value": "2"
+      },
+      {
+        "key": "inv$bat1Status",
+        "name": "inv$bat1Status",
+        "unit": "",
+        "value": "2"
+      },
+      {
+        "key": "inv$totalPCCActivePower",
+        "name": "inv$totalPCCActivePower",
+        "unit": "kW",
+        "value": "0.11"
+      },
+      {
+        "key": "inv$GFCI",
+        "name": "inv$GFCI",
+        "unit": "mA",
+        "value": "2"
+      },
+      {
+        "key": "inv$sellingToday",
+        "name": "inv$sellingToday",
+        "unit": "kWh",
+        "value": "0.09"
+      },
+      {
+        "key": "inv$purchaseToday",
+        "name": "inv$purchaseToday",
+        "unit": "kWh",
+        "value": "0.09"
+      },
+      {
+        "key": "inv$gridFreqR",
+        "name": "inv$gridFreqR",
+        "unit": "Hz",
+        "value": "49.99"
+      },
+      {
+        "key": "inv$R_vol",
+        "name": "inv$R_vol",
+        "unit": "V",
+        "value": "244.2"
+      },
+      {
+        "key": "inv$R_PCC_cur",
+        "name": "inv$R_PCC_cur",
+        "unit": "A",
+        "value": "12.24"
+      },
+      {
+        "key": "inv$R_PCC_activePower",
+        "name": "inv$R_PCC_activePower",
+        "unit": "kW",
+        "value": "0.05"
+      },
+      {
+        "key": "inv$gridFreqS",
+        "name": "inv$gridFreqS",
+        "unit": "Hz",
+        "value": "49.99"
+      },
+      {
+        "key": "inv$S_vol",
+        "name": "inv$S_vol",
+        "unit": "V",
+        "value": "244.9"
+      },
+      {
+        "key": "inv$S_PCC_cur",
+        "name": "inv$S_PCC_cur",
+        "unit": "A",
+        "value": "1.46"
+      },
+      {
+        "key": "inv$S_PCC_activePower",
+        "name": "inv$S_PCC_activePower",
+        "unit": "kW",
+        "value": "0.03"
+      },
+      {
+        "key": "inv$gridFreqT",
+        "name": "inv$gridFreqT",
+        "unit": "Hz",
+        "value": "49.99"
+      },
+      {
+        "key": "inv$T_vol",
+        "name": "inv$T_vol",
+        "unit": "V",
+        "value": "244.6"
+      },
+      {
+        "key": "inv$T_PCC_cur",
+        "name": "inv$T_PCC_cur",
+        "unit": "A",
+        "value": "2.51"
+      },
+      {
+        "key": "inv$T_PCC_activePower",
+        "name": "inv$T_PCC_activePower",
+        "unit": "kW",
+        "value": "0.03"
+      },
+      {
+        "key": "inv$load_activePower",
+        "name": "inv$load_activePower",
+        "unit": "kW",
+        "value": "0.63"
+      },
+      {
+        "key": "inv$totalLoadPower",
+        "name": "inv$totalLoadPower",
+        "unit": "kW",
+        "value": "4.42"
+      },
+      {
+        "key": "inv$loadTody",
+        "name": "inv$loadTody",
+        "unit": "kWh",
+        "value": "7.14"
+      },
+      {
+        "key": "inv$load_powerFactor",
+        "name": "inv$load_powerFactor",
+        "unit": "Hz",
+        "value": "49.99"
+      },
+      {
+        "key": "inv$load_R_vol",
+        "name": "inv$load_R_vol",
+        "unit": "V",
+        "value": "244.2"
+      },
+      {
+        "key": "inv$load_R_cur",
+        "name": "inv$load_R_cur",
+        "unit": "A",
+        "value": "2.72"
+      },
+      {
+        "key": "inv$load_R_activePower",
+        "name": "inv$load_R_activePower",
+        "unit": "kW",
+        "value": "0.54"
+      },
+      {
+        "key": "inv$load_R_reacitvePower",
+        "name": "inv$load_R_reacitvePower",
+        "unit": "kVar",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$load_R_apparentPower",
+        "name": "inv$load_R_apparentPower",
+        "unit": "kVA",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$load_S_vol",
+        "name": "inv$load_S_vol",
+        "unit": "V",
+        "value": "244.8"
+      },
+      {
+        "key": "inv$load_S_cur",
+        "name": "inv$load_S_cur",
+        "unit": "A",
+        "value": "1.11"
+      },
+      {
+        "key": "inv$load_S_activePower",
+        "name": "inv$load_S_activePower",
+        "unit": "kW",
+        "value": "0.04"
+      },
+      {
+        "key": "inv$load_S_reacitvePower",
+        "name": "inv$load_S_reacitvePower",
+        "unit": "kVar",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$load_S_apparentPower",
+        "name": "inv$load_S_apparentPower",
+        "unit": "kVA",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$load_T_vol",
+        "name": "inv$load_T_vol",
+        "unit": "V",
+        "value": "244.6"
+      },
+      {
+        "key": "inv$load_T_cur",
+        "name": "inv$load_T_cur",
+        "unit": "A",
+        "value": "0.40"
+      },
+      {
+        "key": "inv$load_T_activePower",
+        "name": "inv$load_T_activePower",
+        "unit": "kW",
+        "value": "0.05"
+      },
+      {
+        "key": "inv$load_T_reacitvePower",
+        "name": "inv$load_T_reacitvePower",
+        "unit": "kVar",
+        "value": "0.00"
+      },
+      {
+        "key": "inv$load_T_apparentPower",
+        "name": "inv$load_T_apparentPower",
+        "unit": "kVA",
+        "value": "0.00"
+      }
+    ],
+    "currentAlarmList": []
+  }
+}

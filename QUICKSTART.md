@@ -39,7 +39,8 @@ export SOFAR_PASSWORD="your_password"
 
 ```python
 import os
-from sofar_cloud import SofarCloudClient, AccountType
+from custom_components.sofarcloud.client import SofarCloudClient
+from custom_components.sofarcloud.enums import AccountType
 
 # Initialize client
 client = SofarCloudClient(
@@ -89,7 +90,7 @@ print(f"Battery SOC: {battery_soc}%")
 ### Get Energy Statistics
 
 ```python
-from sofar_cloud import TimeType
+from custom_components.sofarcloud.core.enums import TimeType
 from datetime import datetime
 
 # Get this month's daily statistics
@@ -130,14 +131,20 @@ alarms = client.get_device_alarms(
 )
 
 # Check for active alarms
-active_alarms = [a for a in alarms['alarms'] if a.is_active]
+active_alarms = [a for a in alarms.rows if a.status == 0]
 if active_alarms:
     print(f"\n⚠️  {len(active_alarms)} active alarms:")
     for alarm in active_alarms:
-        print(f"  - {alarm.alarm_code} (Level: {alarm.alarm_level})")
+        print(f"  - {alarm.alarmCode} ({alarm.alarm_code_label})")
+        if alarm.alarmFaultNum:
+            print(f"    Fault number: {alarm.alarmFaultNum}")
+        if alarm.alarm_solution:
+            print(f"    Solution: {alarm.alarm_solution}")
 else:
     print("\n✅ No active alarms")
 ```
+
+Known alarm codes are enriched from the OpenAPI metadata, but SofarCloud may still return future or undocumented alarm codes as plain strings. The client preserves those values and falls back safely when a code is unknown.
 
 ### Clean Up
 
@@ -186,7 +193,7 @@ This advanced example shows:
 ### Filter Devices by Type
 
 ```python
-from sofar_cloud import DeviceType
+from custom_components.sofarcloud.core.enums import DeviceType
 
 # Get only inverters
 inverters = client.get_devices(device_type=DeviceType.INVERTER)
@@ -217,23 +224,23 @@ for stat in stats:
 ### Error Handling
 
 ```python
-from sofar_cloud import (
+from custom_components.sofarcloud.core.exceptions import (
+    SofarCloudAPIError,
+    SofarCloudAuthError,
     SofarCloudError,
-    AuthenticationError,
-    DeviceNotFoundError,
-    DeviceOfflineError
+    SofarCloudRateLimitError,
 )
 
 try:
     data = client.get_device_realtime_data(device_sn)
-except AuthenticationError:
+except SofarCloudAuthError:
     print("Authentication failed - check credentials")
-except DeviceNotFoundError:
-    print(f"Device {device_sn} not found")
-except DeviceOfflineError:
-    print(f"Device {device_sn} is offline")
-except SofarCloudError as e:
+except SofarCloudRateLimitError:
+    print("Rate limit hit - reduce request frequency")
+except SofarCloudAPIError as e:
     print(f"API error: {e}")
+except SofarCloudError as e:
+    print(f"Client error: {e}")
 ```
 
 ## 7. Tips & Best Practices
@@ -287,7 +294,7 @@ except SofarCloudError as e:
 - Read the [Full Documentation](README.md)
 - Explore [API Reference](README.md#api-reference)
 - Check [Examples](examples/)
-- Review [Models](sofar_cloud/models/)
+- Review [core models](custom_components/sofarcloud/core/models.py)
 
 ## 10. Getting Help
 

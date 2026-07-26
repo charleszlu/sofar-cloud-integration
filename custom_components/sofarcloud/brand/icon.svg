@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>SofarCloud integration icon - cloud-forward original mark</title>
+  <defs>
+    <mask id="cloud-cut">
+      <rect width="256" height="256" fill="black"/>
+      <g fill="white">
+        <circle cx="75" cy="143" r="38"/>
+        <ellipse cx="121" cy="125" rx="39" ry="53"/>
+        <circle cx="176" cy="139" r="40"/>
+        <rect x="48" y="128" width="166" height="68" rx="34"/>
+      </g>
+      <g fill="black">
+        <circle cx="75" cy="143" r="20"/>
+        <ellipse cx="121" cy="125" rx="21" ry="35"/>
+        <circle cx="176" cy="139" r="22"/>
+        <rect x="66" y="146" width="130" height="32" rx="16"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="256" height="256" fill="none"/>
+  <rect width="256" height="256" fill="#3A6FD3" mask="url(#cloud-cut)"/>
+  <rect x="166" y="46" width="51" height="51" rx="14" fill="#5CC1C7"/>
+  <circle cx="146" cy="71" r="7" fill="#5CC1C7"/>
+  <polyline points="81,158 108,143 133,159 176,130" fill="none" stroke="#2952A9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#2952A9">
+    <circle cx="81" cy="158" r="6"/>
+    <circle cx="108" cy="143" r="6"/>
+    <circle cx="133" cy="159" r="6"/>
+    <circle cx="176" cy="130" r="6"/>
+  </g>
+</svg>

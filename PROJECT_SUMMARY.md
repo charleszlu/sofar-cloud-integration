@@ -10,7 +10,7 @@ A comprehensive, production-ready Python client library for interfacing with the
 
 ### Core Library Components
 
-#### 1. **Main Client** (`sofar_cloud/client.py`)
+#### 1. **Main Client** (`custom_components/sofarcloud/core/client.py`)
 - Full-featured API client with authentication
 - Automatic rate limiting (3 requests/second)
 - Token management (30-day access tokens, 60-day refresh tokens)
@@ -26,7 +26,7 @@ A comprehensive, production-ready Python client library for interfacing with the
 - `get_device_alarms()` - Monitor device alarms
 - `get_interfaces()` - List accessible APIs
 
-#### 2. **Data Models** (`sofar_cloud/models/__init__.py`)
+#### 2. **Data Models** (`custom_components/sofarcloud/core/models.py`)
 Strongly-typed data models for all API responses:
 
 - **Device** - Device information (serial number, type, state, power rating)
@@ -46,7 +46,7 @@ Type-safe enums for API values:
 - **AlarmLevel** - INFO, WARN, FAULT
 - **AlarmStatus** - HAPPENING, RECOVERED
 
-#### 4. **Exceptions** (`sofar_cloud/exceptions.py`)
+#### 4. **Exceptions** (`custom_components/sofarcloud/core/exceptions.py`)
 Comprehensive error handling:
 
 - `SofarCloudError` - Base exception
@@ -205,7 +205,7 @@ Comprehensive validation tests:
 
 ```
 sofar-cloud-integration/
-├── sofar_cloud/              # Main package
+├── custom_components/sofarcloud/  # Home Assistant integration and internal client code
 │   ├── __init__.py          # Package exports
 │   ├── client.py            # API client implementation
 │   ├── exceptions.py        # Custom exceptions
@@ -229,7 +229,8 @@ sofar-cloud-integration/
 ## 🚀 Usage Example
 
 ```python
-from sofar_cloud import SofarCloudClient, AccountType, TimeType
+from custom_components.sofarcloud.core.client import SofarCloudClient
+from custom_components.sofarcloud.core.enums import AccountType, TimeType
 
 # Initialize and authenticate
 with SofarCloudClient(app_id="...", app_secret="...") as client:

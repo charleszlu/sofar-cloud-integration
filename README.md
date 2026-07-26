@@ -1,384 +1,254 @@
-# SofarCloud API Integration
+# SofarCloud Python Client
 
-A Python client library for interfacing with the SofarCloud API to query battery and solar information and control inverter configurations.
+Typed synchronous Python client for the SofarCloud Open API using httpx and Pydantic.
 
-## Features
+## OpenAPI Contract Notes
 
-- ✅ **Authentication**: Secure token-based authentication with automatic token management
-- ✅ **Device Management**: List and filter devices (inverters, batteries, loggers)
-- ✅ **Real-Time Data**: Query real-time solar, battery, and inverter data
-- ✅ **Statistics**: Retrieve energy statistics (generation, consumption, grid import/export)
-- ✅ **Alarms**: Monitor device alarms and system health
-- ✅ **Rate Limiting**: Automatic rate limiting (3 requests/second)
-- ✅ **Error Handling**: Comprehensive exception handling
-- ✅ **Type Safety**: Full type hints for better IDE support
+- Source of truth: [custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml](custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml)
+- Token acquisition endpoint: POST /account/v2/token (operationId: getToken)
+- The API returns token and refreshToken in the token response.
+- The current OpenAPI spec does not document any refresh-token renewal endpoint.
+- This client stores refreshToken for metadata and future compatibility, but renewal is credential-based re-authentication via POST /account/v2/token.
 
 ## Installation
 
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/sofar-cloud-integration.git
-cd sofar-cloud-integration
-
-# Install dependencies
-pip install requests
-
-# Or install in development mode
-pip install -e .
-```
-
-## Quick Start
-
-```python
-from sofar_cloud import SofarCloudClient, AccountType
-
-# Initialize client
-client = SofarCloudClient(
-    app_id="your_app_id",
-    app_secret="your_app_secret"
-)
-
-# Authenticate
-client.authenticate(
-    account_name="your_email@example.com",
-    password="your_password",
-    account_type=AccountType.EMAIL
-)
-
-# Get devices
-devices = client.get_devices()
-print(f"Found {devices['total']} devices")
-
-# Get real-time data
-device_sn = devices['devices'][0].device_sn
-realtime_data = client.get_device_realtime_data(device_sn)
-
-# Print current readings
-for field in realtime_data.field_list:
-    print(f"{field.name}: {field.value} {field.unit}")
-
-# Close session
-client.close()
-```
-
-## Usage Examples
-
-### Context Manager (Recommended)
-
-```python
-from sofar_cloud import SofarCloudClient, AccountType
-
-with SofarCloudClient(app_id="...", app_secret="...") as client:
-    client.authenticate("email@example.com", "password", AccountType.EMAIL)
-    
-    # Your code here
-    devices = client.get_devices()
-```
-
-### Get Energy Statistics
-
-```python
-from sofar_cloud import TimeType
-
-# Get daily statistics for current month
-statistics = client.get_device_statistics(
-    device_sn="YOUR_DEVICE_SN",
-    time_type=TimeType.DAILY,
-    start_time="2025-01",
-    end_time="2025-01",
-    params=[
-        "generationEnergy",    # Solar generation (kWh)
-        "consumptionEnergy",   # Home consumption (kWh)
-        "sellingEnergy",       # Grid export (kWh)
-        "purchaseEnergy",      # Grid import (kWh)
-        "chargeEnergy",        # Battery charge (kWh)
-        "dischargeEnergy",     # Battery discharge (kWh)
-    ]
-)
-
-for stat in statistics:
-    print(f"\n{stat.param_name}:")
-    for value in stat.value_list:
-        print(f"  {value.date_time}: {value.value} kWh")
-```
-
-### Monitor Device Alarms
-
-```python
-from datetime import datetime, timedelta
-
-# Get alarms from last 7 days
-end_time = int(datetime.now().timestamp())
-start_time = int((datetime.now() - timedelta(days=7)).timestamp())
-
-alarms = client.get_device_alarms(
-    device_sn="YOUR_DEVICE_SN",
-    start_timestamp=start_time,
-    end_timestamp=end_time
-)
-
-for alarm in alarms['alarms']:
-    if alarm.is_active:
-        print(f"ACTIVE ALARM: {alarm.alarm_code} - Level: {alarm.alarm_level}")
-```
-
-### Filter Devices by Type
-
-```python
-from sofar_cloud import DeviceType
-
-# Get only inverters
-inverters = client.get_devices(device_type=DeviceType.INVERTER)
-
-# Get only batteries
-batteries = client.get_devices(device_type=DeviceType.BATTERY)
-```
-
-## API Reference
-
-### SofarCloudClient
-
-Main client class for API interactions.
-
-#### Constructor
-
-```python
-SofarCloudClient(
-    app_id: str,
-    app_secret: str,
-    base_url: str = "https://eu.sofarcloud.com/api/openapi",
-    auto_retry: bool = True
-)
-```
-
-#### Methods
-
-- `authenticate(account_name, password, account_type)` - Authenticate with API
-- `get_interfaces()` - Get list of accessible API endpoints
-- `get_devices(device_sn, device_type, page, page_size)` - List devices
-- `get_device_realtime_data(device_sn)` - Get real-time device data
-- `get_device_statistics(device_sn, time_type, start_time, end_time, params)` - Get statistics
-- `get_device_alarms(device_sn, start_timestamp, end_timestamp, page, page_size)` - Get alarms
-
-### Enums
-
-#### DeviceType
-- `INVERTER = 1`
-- `LOGGER = 2`
-- `BATTERY = 4`
-- `CH1000 = 27`
-
-#### DeviceState
-- `ONLINE = 1`
-- `ALARM = 2`
-- `OFFLINE = 3`
-
-#### TimeType
-- `DAILY = 1` - Daily statistics within 30 days
-- `MONTHLY = 2` - Monthly statistics within 12 months
-- `YEARLY = 3` - Yearly statistics
-
-#### AccountType
-- `USERNAME = 1`
-- `MOBILE = 2`
-- `EMAIL = 3`
-
-### Models
-
-#### Device
-- `device_sn: str` - Device serial number
-- `device_type: DeviceType` - Device type
-- `device_state: DeviceState` - Current state
-- `timezone: str` - Device timezone
-- `station_id: int` - Associated station ID
-- `power: str` - Rated power in kW
-
-#### DeviceRealTimeData
-- `device_sn: str` - Device serial number
-- `update_time: int` - Last update timestamp
-- `power: str` - Rated power
-- `field_list: List[DeviceField]` - List of current readings
-- `get_field_value(key)` - Get specific field value by key
-
-#### DeviceAlarm
-- `trigger_time: int` - When alarm was triggered
-- `resolve_time: int` - When alarm was resolved (0 if active)
-- `status: AlarmStatus` - Current status
-- `alarm_code: str` - Alarm code
-- `alarm_level: AlarmLevel` - Severity level
-- `is_active: bool` - Whether alarm is currently active
-
-### Exceptions
-
-All exceptions inherit from `SofarCloudError`:
-
-- `AuthenticationError` - Authentication failures
-- `DeviceNotFoundError` - Device doesn't exist
-- `DeviceOfflineError` - Device is offline
-- `RateLimitError` - Rate limit exceeded
-- `ValidationError` - Request validation failed
-
-## Configuration
-
-### Environment Variables
-
-For security, use environment variables for credentials:
+Install in editable mode:
 
 ```bash
-export SOFAR_APP_ID="your_app_id"
-export SOFAR_APP_SECRET="your_app_secret"
-export SOFAR_ACCOUNT="your_email@example.com"
-export SOFAR_PASSWORD="your_password"
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .[dev]
 ```
 
-Then in your code:
+## Basic Usage
+
+### Environment Variables Example
+
+```bash
+export SOFARCLOUD_APP_ID="your_app_id"
+export SOFARCLOUD_APP_SECRET="your_app_secret"
+export SOFARCLOUD_ACCOUNT_NAME="your_email_or_mobile_or_username"
+export SOFARCLOUD_ACCOUNT_TYPE="3"
+export SOFARCLOUD_PASSWORD="your_password"
+```
+
+### Authenticate
 
 ```python
 import os
+from custom_components.sofarcloud import SofarCloudClient
 
 client = SofarCloudClient(
-    app_id=os.getenv("SOFAR_APP_ID"),
-    app_secret=os.getenv("SOFAR_APP_SECRET")
+	app_id=os.environ["SOFARCLOUD_APP_ID"],
+	app_secret=os.environ["SOFARCLOUD_APP_SECRET"],
+	account_name=os.environ["SOFARCLOUD_ACCOUNT_NAME"],
+	account_type=int(os.environ["SOFARCLOUD_ACCOUNT_TYPE"]),
+	password=os.environ["SOFARCLOUD_PASSWORD"],
 )
+
+token_data = client.authenticate()
+print("token_present=", bool(token_data.token))
+print("refresh_token_present=", bool(token_data.refreshToken))
 ```
 
-### Rate Limiting
+### List Devices
 
-The API has a rate limit of **3 requests per second**. The client automatically handles this with built-in rate limiting.
+```python
+devices = client.list_devices(page=1, page_size=20)
+for row in devices.rows:
+	print(row.deviceSn, row.deviceName)
 
-For accounts with more than 200 devices, consider using SofarCloud's data push mechanism instead of polling. Contact SofarCloud for details.
+for row in client.iter_devices(page_size=20):
+	print(row.get("deviceSn"))
+```
 
-### Token Management
+### List Stations
 
-- **Access Token**: Valid for 30 days
-- **Refresh Token**: Valid for 60 days
+```python
+stations = client.list_stations(page=1, page_size=20)
+for row in stations.rows:
+	print(row.id, row.stationName)
 
-Tokens are automatically managed by the client. Call `authenticate()` when tokens expire.
+for row in client.iter_stations(page_size=20):
+	print(row.get("id"), row.get("stationName"))
+```
 
-## API Documentation
+## Authentication Lifecycle
 
-This client implements the **SofarCloud OPEN API 2.0 V2.0.3** specification.
+- Access token validity is treated as 30 days.
+- refreshToken validity is treated as 60 days for metadata tracking.
+- Before protected requests, the client checks token age and performs proactive re-authentication before expiry.
+- Default proactive renewal margin is 24 hours (configurable via proactive_renewal_margin_seconds).
+- On auth failure from a protected endpoint, the client re-authenticates once and retries once.
+- refresh_by_refresh_token() intentionally raises NotImplementedError until the vendor documents a refresh endpoint in OpenAPI.
 
-### Available Endpoints
+## Rate Limit
 
-- `POST /account/v2/token` - Get access token
-- `POST /account/v2/interface` - List accessible interfaces
-- `POST /device/v2/page` - List devices
-- `POST /device/v2/realTime` - Get real-time data
-- `POST /device/v2/statistics` - Get statistics
-- `POST /device/v2/alarm` - Get alarms
+SofarCloud documentation states 3 requests per second. This client enforces a client-side limiter of 3 RPS by default.
 
-### Server Regions
+## Running Tests
 
-- **EU**: `https://eu.sofarcloud.com/api/openapi` (default)
-
-For other regions, contact SofarCloud support.
-
-## Examples
-
-See the [`examples/`](examples/) directory for complete examples:
-
-- [`basic_usage.py`](examples/basic_usage.py) - Comprehensive demonstration of all features
-
-Run the example:
+Run unit tests:
 
 ```bash
-python examples/basic_usage.py
+pytest -m "not integration"
 ```
 
-## Development
-
-### Project Structure
-
-```
-sofar-cloud-integration/
-├── sofar_cloud/
-│   ├── __init__.py         # Package exports
-│   ├── client.py           # Main API client
-│   ├── exceptions.py       # Custom exceptions
-│   └── models/
-│       └── __init__.py     # Data models and enums
-├── examples/
-│   └── basic_usage.py      # Usage examples
-├── tests/                  # Unit tests (TODO)
-├── api_doc/                # API documentation
-├── pyproject.toml          # Project configuration
-└── README.md               # This file
-```
-
-### Running Tests
+Run integration tests safely (requires credentials):
 
 ```bash
-pytest tests/
+pytest -m integration -s
 ```
 
-### Code Quality
+Integration tests are skipped automatically unless all required variables are set:
+
+- SOFARCLOUD_APP_ID
+- SOFARCLOUD_APP_SECRET
+- SOFARCLOUD_ACCOUNT_NAME
+- SOFARCLOUD_ACCOUNT_TYPE
+- SOFARCLOUD_PASSWORD
+
+## OpenAPI Reference
+
+The package keeps the source OpenAPI document in [custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml](custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml). Use that file as the contract reference for the client and Home Assistant integration.
+
+## Local Swagger UI
+
+Run a local Swagger UI server against the package-local OpenAPI document:
 
 ```bash
-# Linting
-ruff check .
-
-# Type checking
-mypy sofar_cloud/
-
-# Formatting
-ruff format .
+python -m scripts.run_swagger_ui
 ```
 
-## Requirements
+Then open:
 
-- Python 3.9+
-- requests >= 2.31.0
+```text
+http://127.0.0.1:8765
+```
 
-## Obtaining API Credentials
+Optional flags:
 
-To use this library, you need:
+- `--host 0.0.0.0` to expose on your LAN/dev container
+- `--port 8080` to change port
+- `--spec custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml` to point to a different spec file
 
-1. **APP ID** - Contact SofarCloud support
-2. **APP Secret** - Contact SofarCloud support
-3. **Account credentials** - Your SofarCloud account email/username and password
+## Lifetime Energy Sensors
 
-Visit [SofarCloud](https://www.sofarcloud.com/) for more information.
+SofarCloud exposes several `Today` energy counters (for example `inv$generationToday`,
+`inv$purchaseToday`, `inv$sellingToday`, `inv$chargeToday`, `inv$dischargeToday`,
+`inv$loadTody`) that reset daily. These source values are not safe to use directly as
+`total_increasing` sensors in Home Assistant Energy Dashboard.
 
-## Limitations
+The integration now creates synthetic lifetime total sensors from those daily-reset fields.
 
-- Rate limit: 3 requests per second
-- Alarm history: Maximum 7 days range per query
-- Device list page size: Maximum 100 devices per page
-- Statistics: Limited to specific time ranges based on `TimeType`
+- Synthetic lifetime sensors:
+	- `device_class: energy`
+	- `state_class: total_increasing`
+	- unit: `kWh`
+	- compact attributes (source field/value/availability + warning only) to keep recorder data small
+- Raw daily sensors remain available, but are not marked as monotonic lifetime meters.
 
-## Contributing
+How the accumulator behaves:
 
-Contributions are welcome! Please:
+- Persists totals across Home Assistant restarts via `Store`
+- Ignores missing/unknown/unavailable/non-numeric/negative source values
+- Detects daily reset and adds the new post-reset value without decreasing totals
+- Ignores small same-day negative corrections/noise
+- Skips suspicious large same-day drops to avoid corrupting totals
+- By default does not backfill the first partial daily sample (`enable_initial_daily_energy_backfill=false`)
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes with tests
-4. Submit a pull request
+Options:
 
-## License
+- `enable_lifetime_energy_sensors` (default: `true`)
+- `enable_initial_daily_energy_backfill` (default: `false`)
+- `energy_correction_tolerance_kwh` (default: `0.02`)
+- `energy_reset_near_zero_threshold_kwh` (default: `0.05`)
+- `lifetime_energy_sensor_fields` (multi-select list of daily reset source fields)
 
-MIT License - see [LICENSE](LICENSE) file for details.
+Limitation:
 
-## Disclaimer
+- If the integration is offline across a day boundary and no API endpoint later reports the
+	missed energy, that interval cannot be reconstructed exactly.
 
-This is an unofficial client library for the SofarCloud API. It is not affiliated with or endorsed by Sofar Solar.
+	## Home Assistant Custom Integration (HACS)
 
-## Support
+	This repository includes a HACS-compatible custom integration at [custom_components/sofarcloud](custom_components/sofarcloud).
 
-For API-related questions, contact SofarCloud support.
+	### Install With HACS
 
-For library issues, please open an issue on GitHub.
+	1. Add this repository as a custom repository in HACS (category: Integration).
+	2. Install SofarCloud from HACS.
+	3. Restart Home Assistant.
+	4. Go to Settings -> Devices & Services -> Add Integration.
+	5. Search for SofarCloud and complete the UI config flow.
 
-## Changelog
+	### Manual Installation
 
-### Version 0.1.0 (2025-12-25)
+	1. Copy [custom_components/sofarcloud](custom_components/sofarcloud) into your Home Assistant config directory under custom_components.
+	2. Restart Home Assistant.
+	3. Add the SofarCloud integration from the UI.
 
-- Initial release
-- Authentication support
-- Device listing and filtering
-- Real-time data queries
-- Energy statistics
-- Alarm monitoring
-- Automatic rate limiting
-- Comprehensive error handling
+	### Required Credentials
+
+	Enter these in the Home Assistant config flow:
+
+	- appId
+	- appSecret
+	- accountName
+	- accountType (1 username, 2 mobile, 3 email)
+	- password
+	- base URL (default: https://eu.sofarcloud.com/api/openapi)
+
+	No configuration.yaml setup is required.
+
+	### Token Lifecycle In Home Assistant
+
+	- Uses the existing SofarCloud Python client.
+	- The API returns token and refreshToken.
+	- The OpenAPI spec does not document a refresh-token renewal endpoint.
+	- The integration does not invent or call a refresh endpoint.
+	- The client stores refreshToken as metadata and performs credential-based re-authentication before access token expiry and on one auth failure retry path.
+
+	### Discovery And Entities
+
+	- Discovers devices via documented device list API.
+	- Filters to inverter devices (deviceType=1) in the first version.
+	- Creates read-only telemetry sensors, availability binary sensors, alarm status sensors, and alarm event entities.
+	- Unknown field keys can be optionally enabled via integration options.
+
+	### Alarm Handling
+
+	- Historic alarms are backfilled on startup within a configurable lookback window.
+	- Live alarm polling reuses a shorter sliding window so recovered alarms and updates are not missed.
+	- Active alarms are exposed through a binary sensor, an alarm count sensor, and an event entity per inverter.
+	- Alarm codes remain tolerant strings; unknown codes are preserved and do not break entity setup.
+	- Optional persistent notifications can be enabled from the options flow for selected alarm levels.
+
+	### Polling And Rate Limit
+
+	- Uses DataUpdateCoordinator.
+	- Default scan interval is 5 minutes (configurable in options flow).
+	- Uses shared coordinated polling, not one API call per entity.
+	- Underlying client enforces the documented 3 requests/second limit.
+
+	### Controls And Safety
+
+	- Control entities are disabled by default.
+	- enable_control_entities option defaults to false.
+	- Unsafe inverter command endpoints are intentionally not exposed in the first version.
+	- Treat inverter control actions as high risk; validate thoroughly before enabling any control entity implementation.
+
+	### Control entities
+
+	- Controls are disabled by default.
+	- The first supported control is remote inverter power on/off.
+	- Enabling it allows Home Assistant to send real commands to the inverter.
+	- Command success may be asynchronous; the API may return a requestId before the physical inverter state changes.
+	- Use at your own risk.
+
+	### Troubleshooting
+
+	- invalid_auth: check appSecret/password/accountType.
+	- cannot_connect: verify base URL and network reachability.
+	- rate_limited: reduce poll frequency or wait and retry.
+	- unknown: inspect Home Assistant logs for sanitized error context and trace IDs.

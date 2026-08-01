@@ -41,6 +41,36 @@ TELEMETRY_FIELD_LABELS: dict[str, str] = {
 }
 
 
+
+def _clean_telemetry_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    cleaned = re_sub(r"\s+", " ", str(value)).strip()
+    return cleaned or None
+
+
+def _load_telemetry_field_metadata() -> dict[str, dict[str, Any]]:
+    spec_path = Path(__file__).resolve().parents[1] / "openapi" / "sofarcloud.openapi.yaml"
+    try:
+        spec = safe_load(spec_path.read_text(encoding="utf-8"))
+        metadata = spec["components"]["schemas"]["InverterTelemetryFieldKey"].get(
+            "x-fieldMetadata", {}
+        )
+        if not isinstance(metadata, Mapping):
+            return {}
+
+        result: dict[str, dict[str, Any]] = {}
+        for key, details in metadata.items():
+            if isinstance(details, Mapping):
+                result[str(key)] = dict(details)
+        return result
+    except Exception:
+        return {}
+
+
+TELEMETRY_FIELD_METADATA: dict[str, dict[str, Any]] = _load_telemetry_field_metadata()
+
+
 def _load_daily_reset_energy_field_keys() -> tuple[str, ...]:
     spec_path = Path(__file__).resolve().parents[1] / "openapi" / "sofarcloud.openapi.yaml"
     try:
@@ -281,6 +311,14 @@ ALARM_CODE_LABELS: dict[str, str] = {
 def get_telemetry_field_label(field_key: str, fallback: str | None = None) -> str:
     if field_key in TELEMETRY_FIELD_LABELS:
         return TELEMETRY_FIELD_LABELS[field_key]
+
+    metadata = TELEMETRY_FIELD_METADATA.get(field_key)
+    if metadata:
+        for metadata_key in ("label", "display_name", "displayName", "name", "description"):
+            metadata_label = _clean_telemetry_text(metadata.get(metadata_key))
+            if metadata_label and _is_useful_telemetry_fallback(field_key, metadata_label):
+                return metadata_label[:1].upper() + metadata_label[1:]
+
     if fallback and _is_useful_telemetry_fallback(field_key, fallback):
         return fallback.strip()
     return _humanize_identifier(field_key)

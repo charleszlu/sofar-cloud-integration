@@ -441,3 +441,40 @@ def describe_alarm_code(code: str) -> str:
 
 def get_daily_reset_energy_field_keys() -> tuple[str, ...]:
     return DAILY_RESET_ENERGY_FIELD_KEYS
+
+
+_WORK_MODE_LABELS: dict[int, str] = {
+    0: "Self-consumption",
+    1: "Time of use",
+    2: "Timing",
+    3: "Passive",
+    4: "Peak shaving",
+    5: "Off-grid",
+    6: "Generator",
+}
+
+_WORK_MODE_BY_LABEL: dict[str, int] = {v.lower(): k for k, v in _WORK_MODE_LABELS.items()}
+
+
+def describe_energy_storage_work_mode(value: Any) -> str:
+    try:
+        return _WORK_MODE_LABELS[int(value)]
+    except (TypeError, ValueError, KeyError):
+        return str(value)
+
+
+def parse_energy_storage_work_mode(label_or_value: Any) -> int:
+    if isinstance(label_or_value, int):
+        if label_or_value in _WORK_MODE_LABELS:
+            return label_or_value
+        raise ValueError(f"Unknown work mode value: {label_or_value}")
+    normalized = str(label_or_value).strip().lower()
+    if normalized in _WORK_MODE_BY_LABEL:
+        return _WORK_MODE_BY_LABEL[normalized]
+    try:
+        parsed = int(label_or_value)
+        if parsed in _WORK_MODE_LABELS:
+            return parsed
+    except (TypeError, ValueError):
+        pass
+    raise ValueError(f"Cannot parse work mode from: {label_or_value!r}")

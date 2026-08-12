@@ -46,11 +46,10 @@
           "energy_correction_tolerance_kwh": "Same-day correction tolerance (kWh)",
           "energy_reset_near_zero_threshold_kwh": "Reset near-zero threshold (kWh)",
           "lifetime_energy_sensor_fields": "Daily source fields for lifetime totals",
-          "enable_control_entities": "Enable control entities",
-          "acknowledge_control_risk": "I understand and accept the risk of remote inverter control",
+          "enable_power_control": "Enable remote power on/off",
+          "enable_work_mode_control": "Enable inverter work mode and parameter control",
           "alarm_history_days": "Alarm history lookback (days)",
           "alarm_poll_window_hours": "Alarm poll window (hours)",
-          "enable_alarm_events": "Enable alarm events",
           "enable_alarm_notifications": "Enable alarm notifications",
           "notify_alarm_levels": "Notify alarm levels",
           "max_alarm_attribute_items": "Max alarm attribute items"
@@ -64,6 +63,36 @@
           "lifetime_energy_sensor_fields": "Choose which daily energy fields feed synthetic lifetime totals.",
           "notify_alarm_levels": "Alarm levels that trigger Home Assistant persistent notifications."
         }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "work_mode": {
+        "name": "Work Mode",
+        "state": {
+          "Self-consumption": "Self-consumption",
+          "Time of use": "Time of use",
+          "Timing": "Timing",
+          "Passive": "Passive",
+          "Peak shaving": "Peak shaving",
+          "Off-grid": "Off-grid",
+          "Generator": "Generator"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_work_mode": {
+      "name": "Set work mode",
+      "description": "Send an inverter work mode command. The API response includes a requestId; the physical change may happen asynchronously.",
+      "fields": {
+        "device_id": { "name": "Device", "description": "HA device ID of the inverter (mutually exclusive with device_sn)." },
+        "device_sn": { "name": "Device serial", "description": "SofarCloud device serial number (mutually exclusive with device_id)." },
+        "mode": { "name": "Mode", "description": "Work mode name or integer value (0-6)." },
+        "params": { "name": "Params", "description": "Mode-specific parameter object. Required for modes other than self-consumption." },
+        "callback_url": { "name": "Callback URL", "description": "Optional URL for SofarCloud to POST the command result to." },
+        "acknowledge_risk": { "name": "Acknowledge risk", "description": "Set true to bypass the global enable_control_entities option for this call." }
       }
     }
   }

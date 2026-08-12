@@ -46,11 +46,10 @@
           "energy_correction_tolerance_kwh": "Same-day correction tolerance (kWh)",
           "energy_reset_near_zero_threshold_kwh": "Reset near-zero threshold (kWh)",
           "lifetime_energy_sensor_fields": "Daily source fields for lifetime totals",
-          "enable_control_entities": "Enable control entities",
-          "acknowledge_control_risk": "I understand and accept the risk of remote inverter control",
+          "enable_power_control": "Enable remote power on/off",
+          "enable_work_mode_control": "Enable inverter work mode and parameter control",
           "alarm_history_days": "Alarm history lookback (days)",
           "alarm_poll_window_hours": "Alarm poll window (hours)",
-          "enable_alarm_events": "Enable alarm events",
           "enable_alarm_notifications": "Enable alarm notifications",
           "notify_alarm_levels": "Notify alarm levels",
           "max_alarm_attribute_items": "Max alarm attribute items"

@@ -56,6 +56,32 @@ class WorkMode(IntEnum):
     GENERATOR = 6
 
 
+class EnergyStorageWorkMode(IntEnum):
+    SELF_CONSUMPTION = 0
+    TIME_OF_USE = 1
+    TIMING = 2
+    PASSIVE = 3
+    PEAK_SHAVING = 4
+    OFF_GRID = 5
+    GENERATOR = 6
+
+
+class RuleEnableState(IntEnum):
+    DISABLE = 0
+    ENABLE = 1
+
+
+class PassiveModeType(IntEnum):
+    CHARGE = 1
+    DISCHARGE = 2
+    IDLE = 3
+
+
+class ChargeSource(IntEnum):
+    CHARGE_FROM_GRID = 0
+    CHARGE_FROM_GENERATOR = 1
+
+
 class TimeType(IntEnum):
     FRAME_DATA = 1
     DATE = 2
@@ -95,32 +121,6 @@ class StationHistoryTimeType(IntEnum):
     DATE = 2
     MONTH = 3
     YEAR = 4
-
-
-class EnergyStorageWorkMode(IntEnum):
-    SELF_CONSUMPTION = 0
-    TIME_OF_USE = 1
-    TIMING = 2
-    PASSIVE = 3
-    PEAK_SHAVING = 4
-    OFF_GRID = 5
-    GENERATOR = 6
-
-
-class RuleEnableState(IntEnum):
-    DISABLE = 0
-    ENABLE = 1
-
-
-class PassiveModeType(IntEnum):
-    CHARGE = 1
-    DISCHARGE = 2
-    IDLE = 3
-
-
-class ChargeSource(IntEnum):
-    CHARGE_FROM_GRID = 0
-    CHARGE_FROM_GENERATOR = 1
 
 
 class PowerMode(IntEnum):

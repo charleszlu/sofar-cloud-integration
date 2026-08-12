@@ -1,0 +1,24 @@
+set_work_mode:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: sofarcloud
+    device_sn:
+      selector:
+        text:
+    mode:
+      required: true
+      example: "Self-consumption"
+      selector:
+        text:
+    params:
+      selector:
+        object:
+    callback_url:
+      selector:
+        text:
+    acknowledge_risk:
+      default: false
+      selector:
+        boolean:

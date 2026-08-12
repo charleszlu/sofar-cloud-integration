@@ -170,6 +170,172 @@ Limitation:
 - If the integration is offline across a day boundary and no API endpoint later reports the
 	missed energy, that interval cannot be reconstructed exactly.
 
+## Inverter Work Mode Control
+
+SofarCloud supports setting the hybrid inverter energy-storage work mode via the documented
+`POST /deviceCmd/v2/energyStorage/set` API endpoint.
+
+### Enabling controls
+
+Controls are **disabled by default**. To enable them:
+
+1. Go to **Settings → Devices & Services → SofarCloud → Configure**.
+2. Enable **Enable control entities**.
+3. Tick **I understand and accept the risk of remote inverter control**.
+4. Restart or reload the integration.
+
+### Supported work modes
+
+| Value | Label | Params required |
+|-------|-------|-----------------|
+| 0 | Self-consumption | No |
+| 1 | Time of use | Yes (`timeOfUse` rule array) |
+| 2 | Timing | Yes (`timing` rule array) |
+| 3 | Passive | Yes (`passive` object) |
+| 4 | Peak shaving | Yes (`peakShaving` object) |
+| 5 | Off-grid | Yes (`offGrid` object) |
+| 6 | Generator | Yes (`generator` object) |
+
+Feed-in priority is **not** offered — it is not documented in the SofarCloud API.
+
+### Select entity
+
+When controls are enabled a **Work Mode** select entity is created per inverter
+(`select.sofarcloud_<device>_work_mode`, disabled by default). Selecting
+**Self-consumption** from the entity sends a command immediately. For all other modes
+you must use the `sofarcloud.set_work_mode` service because additional parameters are
+required.
+
+### Service: `sofarcloud.set_work_mode`
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_id: "<HA device ID>"   # or device_sn: "SN123456"
+  mode: "Self-consumption"       # mode name or integer 0-6
+  acknowledge_risk: true         # required if controls are not yet enabled globally
+```
+
+#### Self-consumption (mode 0)
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_sn: SN123456
+  mode: 0
+  acknowledge_risk: true
+```
+
+#### Time of use (mode 1)
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_sn: SN123456
+  mode: 1
+  params:
+    timeOfUse:
+      - ruleNo: 0
+        enable: 1
+        startTime: "00:00"
+        endTime: "10:00"
+        stopSoc: 30
+        chargePower: 1000
+        ruleStartDate: "01-01"
+        ruleEndDate: "12-31"
+        weekDay: [1, 2, 3, 4, 5, 6, 7]
+```
+
+#### Timing (mode 2)
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_sn: SN123456
+  mode: 2
+  params:
+    timing:
+      - ruleNo: 0
+        chargeEnable: 1
+        dischargeEnable: 0
+        chargeStartTime: "06:00"
+        chargeEndTime: "10:00"
+        dischargeStartTime: "18:00"
+        dischargeEndTime: "22:00"
+        chargePower: 2000
+        dischargePower: 1500
+```
+
+#### Passive (mode 3)
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_sn: SN123456
+  mode: 3
+  params:
+    passive:
+      type: 1        # 1=charge, 2=discharge, 3=idle
+      chargePower: 500
+```
+
+#### Peak shaving (mode 4)
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_sn: SN123456
+  mode: 4
+  params:
+    peakShaving:
+      purchasePowerLimit: 5000
+```
+
+#### Off-grid (mode 5)
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_sn: SN123456
+  mode: 5
+  params:
+    offGrid:
+      chargeSource: 0    # 0=grid, 1=generator
+      generatorMaxPower: 10
+      gridMaxPower: 20
+```
+
+#### Generator (mode 6)
+
+```yaml
+service: sofarcloud.set_work_mode
+data:
+  device_sn: SN123456
+  mode: 6
+  params:
+    generator:
+      maxPower: 10
+```
+
+### requestId and asynchronous execution
+
+The SofarCloud API returns a `requestId` immediately. The physical inverter change may
+happen asynchronously. The integration fires a `sofarcloud_work_mode_command_sent` event
+when the command is accepted, containing `device_sn`, `mode`, `mode_label`, `request_id`,
+and `trace_id`. No secrets are included in the event.
+
+If you supply `callback_url`, SofarCloud will POST the command result to that URL when the
+inverter responds.
+
+### Current work mode limitation
+
+The SofarCloud realtime API does not include a telemetry field that reports the current
+work mode. The Work Mode select entity therefore:
+
+- Sets `mode_state_source = "unknown"`.
+- Only tracks `last_commanded_mode`, which reflects what the integration last commanded, not a confirmed inverter state.
+- Never claims to know the confirmed current mode.
+
 	## Home Assistant Custom Integration (HACS)
 
 	This repository includes a HACS-compatible custom integration at [custom_components/sofarcloud](custom_components/sofarcloud).

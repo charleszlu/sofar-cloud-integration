@@ -19,8 +19,7 @@ from .core.models import PowerOnOffRequest
 from .const import (
     DOMAIN,
     MANUFACTURER,
-    OPTION_ACKNOWLEDGE_CONTROL_RISK,
-    OPTION_ENABLE_CONTROL_ENTITIES,
+    OPTION_ENABLE_POWER_CONTROL,
 )
 from .coordinator import SofarCloudDataUpdateCoordinator
 
@@ -33,7 +32,6 @@ class SofarCloudRemotePowerSwitch(CoordinatorEntity[SofarCloudDataUpdateCoordina
     """
 
     _attr_entity_registry_enabled_default = False
-    _attr_entity_category = EntityCategory.CONFIG
     _attr_has_entity_name = True
 
     def __init__(
@@ -139,10 +137,9 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     options = hass.data[DOMAIN][entry.entry_id]["options"]
-    if not bool(options[OPTION_ENABLE_CONTROL_ENTITIES]):
-        return
-
-    if not bool(options[OPTION_ACKNOWLEDGE_CONTROL_RISK]):
+    if not bool(options[OPTION_ENABLE_POWER_CONTROL]):
+        from . import remove_control_entities
+        remove_control_entities(hass, entry.entry_id, "switch")
         return
 
     coordinator: SofarCloudDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]

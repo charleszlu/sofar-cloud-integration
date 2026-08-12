@@ -258,8 +258,64 @@ class PowerControlRequest(SofarBaseModel):
     svgFixedReactivePowerSetting: Optional[str] = None
 
 
+class CommandResponseData(SofarBaseModel):
+    requestId: Optional[Union[str, int]] = None
+
+
+class TimeOfUseRule(SofarBaseModel):
+    ruleNo: int
+    enable: Optional[Union[RuleEnableState, int]] = None
+    startTime: Optional[str] = None
+    endTime: Optional[str] = None
+    stopSoc: Optional[int] = None
+    chargePower: Optional[int] = None
+    ruleStartDate: Optional[str] = None
+    ruleEndDate: Optional[str] = None
+    weekDay: Optional[List[int]] = None
+
+
+class TimingRule(SofarBaseModel):
+    ruleNo: int
+    chargeEnable: Optional[Union[RuleEnableState, int]] = None
+    dischargeEnable: Optional[Union[RuleEnableState, int]] = None
+    chargeStartTime: Optional[str] = None
+    chargeEndTime: Optional[str] = None
+    dischargeStartTime: Optional[str] = None
+    dischargeEndTime: Optional[str] = None
+    chargePower: Optional[int] = None
+    dischargePower: Optional[int] = None
+
+
+class PassiveModeParams(SofarBaseModel):
+    type: Union[PassiveModeType, int]
+    chargePower: Optional[int] = None
+
+
+class PeakShavingParams(SofarBaseModel):
+    purchasePowerLimit: int
+
+
+class OffGridParams(SofarBaseModel):
+    chargeSource: Union[ChargeSource, int]
+    generatorMaxPower: Optional[int] = None
+    gridMaxPower: Optional[int] = None
+
+
+class GeneratorParams(SofarBaseModel):
+    maxPower: int
+
+
+class EnergyStorageParams(SofarBaseModel):
+    timeOfUse: Optional[List[TimeOfUseRule]] = None
+    timing: Optional[List[TimingRule]] = None
+    passive: Optional[PassiveModeParams] = None
+    peakShaving: Optional[PeakShavingParams] = None
+    offGrid: Optional[OffGridParams] = None
+    generator: Optional[GeneratorParams] = None
+
+
 class EnergyStorageSetRequest(SofarBaseModel):
     deviceSn: str
-    callBackUrl: str
     mode: Union[EnergyStorageWorkMode, int]
-    params: Optional[Dict[str, Any]] = None
+    callBackUrl: Optional[str] = None
+    params: Optional[EnergyStorageParams] = None

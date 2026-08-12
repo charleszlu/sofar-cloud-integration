@@ -20,12 +20,11 @@ from .const import (
     DEFAULT_OPTIONS,
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DOMAIN,
-    OPTION_ACKNOWLEDGE_CONTROL_RISK,
     OPTION_ALARM_HISTORY_DAYS,
     OPTION_ALARM_POLL_WINDOW_HOURS,
-    OPTION_ENABLE_ALARM_EVENTS,
     OPTION_ENABLE_ALARM_NOTIFICATIONS,
-    OPTION_ENABLE_CONTROL_ENTITIES,
+    OPTION_ENABLE_POWER_CONTROL,
+    OPTION_ENABLE_WORK_MODE_CONTROL,
     OPTION_ENABLE_INITIAL_DAILY_ENERGY_BACKFILL,
     OPTION_ENABLE_LIFETIME_ENERGY_SENSORS,
     OPTION_ENABLE_UNKNOWN_SENSORS,
@@ -128,25 +127,25 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                 )
             ),
             vol.Required(
-                OPTION_ENABLE_CONTROL_ENTITIES,
-                default=bool(options[OPTION_ENABLE_CONTROL_ENTITIES]),
+                OPTION_ENABLE_POWER_CONTROL,
+                default=bool(options[OPTION_ENABLE_POWER_CONTROL]),
             ): bool,
             vol.Required(
-                OPTION_ACKNOWLEDGE_CONTROL_RISK,
-                default=bool(options[OPTION_ACKNOWLEDGE_CONTROL_RISK]),
+                OPTION_ENABLE_WORK_MODE_CONTROL,
+                default=bool(options[OPTION_ENABLE_WORK_MODE_CONTROL]),
             ): bool,
             vol.Required(
                 OPTION_ALARM_HISTORY_DAYS,
                 default=int(options[OPTION_ALARM_HISTORY_DAYS]),
-            ): vol.All(vol.Coerce(int), vol.Range(min=1, max=30)),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=30, step=1, mode=selector.NumberSelectorMode.BOX)
+            ),
             vol.Required(
                 OPTION_ALARM_POLL_WINDOW_HOURS,
                 default=int(options[OPTION_ALARM_POLL_WINDOW_HOURS]),
-            ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
-            vol.Required(
-                OPTION_ENABLE_ALARM_EVENTS,
-                default=bool(options[OPTION_ENABLE_ALARM_EVENTS]),
-            ): bool,
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=168, step=1, mode=selector.NumberSelectorMode.BOX)
+            ),
             vol.Required(
                 OPTION_ENABLE_ALARM_NOTIFICATIONS,
                 default=bool(options[OPTION_ENABLE_ALARM_NOTIFICATIONS]),
@@ -295,6 +294,10 @@ class SofarCloudOptionsFlow(config_entries.OptionsFlow):
             user_input[OPTION_NOTIFY_ALARM_LEVELS] = _normalize_alarm_levels(
                 user_input.get(OPTION_NOTIFY_ALARM_LEVELS)
             )
+            # NumberSelector returns float; coerce back to int.
+            for key in (OPTION_ALARM_HISTORY_DAYS, OPTION_ALARM_POLL_WINDOW_HOURS):
+                if key in user_input:
+                    user_input[key] = int(user_input[key])
             return self.async_create_entry(title="", data=user_input)
 
         options = dict(DEFAULT_OPTIONS)

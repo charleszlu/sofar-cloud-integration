@@ -110,7 +110,15 @@ class SofarCloudOffGridChargeSourceSelect(_WorkModeParamSelect):
     def __init__(self, coordinator, entry, inverter_id, store):
         super().__init__(coordinator, entry, inverter_id, store,
                          "work_mode_off_grid_charge_source", "Work Mode – Off-grid charge source")
-
+    @property
+    def current_option(self) -> str | None:
+        stored = self._get_stored_int()
+        if stored is None:
+            return "Charge from grid"  # default per API docs
+        for label, value in self._options_map.items():
+            if value == stored:
+                return label
+        return "Charge from grid"
 
 async def async_setup_entry(
     hass: HomeAssistant,

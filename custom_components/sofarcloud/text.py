@@ -192,7 +192,7 @@ _MODE_1_EXAMPLE = json.dumps(
     separators=(",", ":"),
 )
 _MODE_2_EXAMPLE = json.dumps(
-    {"timing": [{"ruleNo": 0, "chargeEnable": 1, "dischargeEnable": 0,
+    {"timing": [{"ruleNo": 0, "chargeEnable": 1, "disChargeEnable": 0,
                  "chargeStartTime": "06:00", "chargeEndTime": "10:00",
                  "dischargeStartTime": "18:00", "dischargeEndTime": "22:00",
                  "chargePower": 2000, "dischargePower": 1500}]},

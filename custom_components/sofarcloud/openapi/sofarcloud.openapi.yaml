@@ -1551,8 +1551,12 @@ components:
           - 3
         chargeEnable:
           $ref: '#/components/schemas/RuleEnableState'
-        dischargeEnable:
+        disChargeEnable:
           $ref: '#/components/schemas/RuleEnableState'
+          description: >-
+            Note: the live API uses the field name "disChargeEnable" (capital C) rather than
+            the camelCase "dischargeEnable" implied by the schema property name. Client
+            implementations must serialise this field as "disChargeEnable".
         chargeStartTime:
           type: string
           pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$

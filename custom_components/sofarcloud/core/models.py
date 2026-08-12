@@ -277,7 +277,7 @@ class TimeOfUseRule(SofarBaseModel):
 class TimingRule(SofarBaseModel):
     ruleNo: int
     chargeEnable: Optional[Union[RuleEnableState, int]] = None
-    dischargeEnable: Optional[Union[RuleEnableState, int]] = None
+    disChargeEnable: Optional[Union[RuleEnableState, int]] = None
     chargeStartTime: Optional[str] = None
     chargeEndTime: Optional[str] = None
     dischargeStartTime: Optional[str] = None

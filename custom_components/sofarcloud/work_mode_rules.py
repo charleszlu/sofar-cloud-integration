@@ -322,7 +322,7 @@ class _TimingBase(_RuleEntityBase):
     _array_key = "timing"
 
 
-# Maps UI label → (chargeEnable, dischargeEnable)
+# Maps UI label → (chargeEnable, disChargeEnable)
 _CHARGE_DISCHARGE_OPTIONS: dict[str, tuple[int, int]] = {
     "Disabled": (0, 0),
     "Charge and discharge": (1, 1),
@@ -340,7 +340,7 @@ class TimingRuleChargeDischargeModeSelect(_TimingBase, SelectEntity):
     def current_option(self) -> str | None:
         raw = self._raw()
         c = get_rule_field(raw, self._array_key, self._rule_no, "chargeEnable")
-        d = get_rule_field(raw, self._array_key, self._rule_no, "dischargeEnable")
+        d = get_rule_field(raw, self._array_key, self._rule_no, "disChargeEnable")
         if c is None and d is None:
             return "Disabled"
         for label, (cv, dv) in _CHARGE_DISCHARGE_OPTIONS.items():
@@ -357,7 +357,7 @@ class TimingRuleChargeDischargeModeSelect(_TimingBase, SelectEntity):
             raw[self._array_key] = [r for r in rules if r.get("ruleNo") != self._rule_no]
         else:
             set_rule_field(raw, self._array_key, self._rule_no, "chargeEnable", charge)
-            set_rule_field(raw, self._array_key, self._rule_no, "dischargeEnable", discharge)
+            set_rule_field(raw, self._array_key, self._rule_no, "disChargeEnable", discharge)
         self._store.set_mode_raw(self._entry.entry_id, self._inverter_id, self._mode, raw)
         await self._store.async_save_if_dirty()
         self.async_write_ha_state()

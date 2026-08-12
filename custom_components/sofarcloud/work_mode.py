@@ -150,7 +150,7 @@ def _validate_timing_rule(raw: Any) -> TimingRule:
     if rule_no not in (0, 1, 2, 3):
         raise ServiceValidationError(f"ruleNo must be 0-3, got {rule_no!r}")
     kwargs: dict[str, Any] = {"ruleNo": rule_no}
-    for flag in ("chargeEnable", "dischargeEnable"):
+    for flag in ("chargeEnable", "disChargeEnable"):
         if flag in raw:
             kwargs[flag] = _require_enable_flag(raw[flag], flag)
     for t in ("chargeStartTime", "chargeEndTime", "dischargeStartTime", "dischargeEndTime"):

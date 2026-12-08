@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: SofarCloud Open API
   version: 2.0.3
-  description: 'OpenAPI specification transcribed from SofarCloud Open API 2.0 Technical Standard API, version V2.0.3. Notes: - All endpoints use HTTP POST and JSON request/response bodies. - Except for /account/v2/token, endpoints require Authorization: Bearer <token>. - Access tokens are documented as valid for 30 days; refresh tokens for 60 days. - Documented API rate limit is 3 requests per second. - Timestamps are Unix time in seconds unless an endpoint explicitly documents milliseconds. PDF transcription coverage notes: - Section 1 overview/glossary/rate-limit notes are represented in this description and x-* metadata. - Section 1.3 common API response codes are represented in SofarCloudResponseCode. - Section 1.5 command callback payloads are represented in CallbackPayload and OpenAPI callbacks on command endpoints. - Section 5 reference lists are represented in the InverterTelemetryFieldKey, LoggerTelemetryFieldKey, AlarmCode, DeviceType, and TimezoneId schemas; AlarmCode is intentionally tolerant rather than a strict enum. - Timezone offsets are transcribed as documented fixed offsets; applications should prefer IANA timezone IDs for current offset calculations.'
+  description: 'OpenAPI specification transcribed from SofarCloud Open API 2.0 Technical Standard API, version V2.0.3, with additional observed endpoints. Notes: - Documented endpoints use HTTP POST and JSON request/response bodies; the energy storage read result endpoint uses GET. - Except for /account/v2/token, endpoints require Authorization: Bearer <token>. - Access tokens are documented as valid for 30 days; refresh tokens for 60 days. - Documented API rate limit is 3 requests per second. - Timestamps are Unix time in seconds unless an endpoint explicitly documents milliseconds. PDF transcription coverage notes: - Section 1 overview/glossary/rate-limit notes are represented in this description and x-* metadata. - Section 1.3 common API response codes are represented in SofarCloudResponseCode. - Section 1.5 command callback payloads are represented in CallbackPayload and OpenAPI callbacks on command endpoints. - Section 5 reference lists are represented in the InverterTelemetryFieldKey, LoggerTelemetryFieldKey, AlarmCode, DeviceType, and TimezoneId schemas; AlarmCode is intentionally tolerant rather than a strict enum. - Timezone offsets are transcribed as documented fixed offsets; applications should prefer IANA timezone IDs for current offset calculations.'
   x-document-history:
   - version: V2.0.0
     date: '2025-03-10'
@@ -340,6 +340,134 @@ paths:
                         deviceType: 1
                         deviceState: 1
                         childList: []
+  /deviceCmd/v2/energyStorage/read:
+    post:
+      tags:
+      - Device Command
+      operationId: readHybridInverterWorkMode
+      summary: Dispatch hybrid inverter energy work mode read
+      description: This operation is not in the bundled vendor documentation. Use the returned requestId with the read result endpoint to retrieve the result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceSnRequest'
+            examples:
+              byDeviceSn:
+                value:
+                  deviceSn: sn123
+      responses:
+        '200':
+          description: Read command dispatch response.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/CommandResponseData'
+              examples:
+                accepted:
+                  value:
+                    code: '0'
+                    data:
+                      requestId: '712618884892594176'
+  /deviceCmd/v2/energyStorage/read/result:
+    get:
+      tags:
+      - Device Command
+      operationId: getHybridInverterWorkModeReadResult
+      summary: Get hybrid inverter energy work mode read result
+      description: This operation is not in the bundled vendor documentation. Supply the requestId returned by the read dispatch. The response schema and example are based on an observed timing-mode result; other result formats are not yet confirmed.
+      parameters:
+      - name: requestId
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Request ID returned by the read dispatch.
+      responses:
+        '200':
+          description: Read result.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  traceId:
+                    type: string
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      callBackUrl:
+                        type: string
+                      deviceSn:
+                        type: string
+                      mode:
+                        type: integer
+                      params:
+                        type: object
+                        properties:
+                          timing:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/TimingRule'
+              examples:
+                timing:
+                  summary: Observed timing-mode result
+                  value:
+                    traceId: example-trace-id
+                    code: '0'
+                    message: 成功
+                    data:
+                      callBackUrl: ''
+                      deviceSn: sn123
+                      mode: 2
+                      params:
+                        timing:
+                        - ruleNo: 0
+                          chargeEnable: 1
+                          disChargeEnable: 1
+                          chargeStartTime: '11:00'
+                          chargeEndTime: '13:59'
+                          dischargeStartTime: '18:50'
+                          dischargeEndTime: '19:59'
+                          chargePower: 10000
+                          dischargePower: 10000
+                        - ruleNo: 1
+                          chargeEnable: 0
+                          disChargeEnable: 0
+                          chargeStartTime: '22:00'
+                          chargeEndTime: '05:30'
+                          dischargeStartTime: '06:00'
+                          dischargeEndTime: '21:00'
+                          chargePower: 1000
+                          dischargePower: 1000
+                        - ruleNo: 2
+                          chargeEnable: 0
+                          disChargeEnable: 0
+                          chargeStartTime: '22:00'
+                          chargeEndTime: '05:30'
+                          dischargeStartTime: '06:00'
+                          dischargeEndTime: '21:00'
+                          chargePower: 1000
+                          dischargePower: 1000
+                        - ruleNo: 3
+                          chargeEnable: 0
+                          disChargeEnable: 0
+                          chargeStartTime: '22:00'
+                          chargeEndTime: '05:30'
+                          dischargeStartTime: '06:00'
+                          dischargeEndTime: '21:00'
+                          chargePower: 1000
+                          dischargePower: 1000
   /deviceCmd/v2/energyStorage/set:
     post:
       tags:

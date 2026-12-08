@@ -81,6 +81,7 @@ async def async_setup_entry(hass: Any, entry: Any) -> bool:
         entry,
         options,
         accumulator_store=accumulator_store,
+        work_mode_params_store=work_mode_params_store,
     )
 
     # async_config_entry_first_refresh() must only be called while Home Assistant is

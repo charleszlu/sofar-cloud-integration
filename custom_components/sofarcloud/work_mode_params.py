@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from copy import deepcopy
 from typing import Any
 
 _LOGGER = logging.getLogger(__name__)
@@ -17,6 +18,7 @@ class SofarCloudWorkModeParamsStore:
         self._store: Store[dict[str, Any]] = Store(hass, PARAMS_STORAGE_VERSION, PARAMS_STORAGE_KEY)
         # _data[entry_id][inverter_id][str(mode)] = raw dict
         self._data: dict[str, dict[str, dict[str, Any]]] = {}
+        self._device_data: dict[str, dict[str, tuple[int, dict[str, Any] | None]]] = {}
         self._loaded = False
         self._dirty = False
 
@@ -29,10 +31,24 @@ class SofarCloudWorkModeParamsStore:
         self._loaded = True
 
     def get_mode_raw(self, entry_id: str, inverter_id: str, mode: int) -> dict[str, Any] | None:
-        return self._data.get(entry_id, {}).get(inverter_id, {}).get(str(mode))
+        draft = self._data.get(entry_id, {}).get(inverter_id, {}).get(str(mode))
+        if draft is not None:
+            return deepcopy(draft)
+        observed = self._device_data.get(entry_id, {}).get(inverter_id)
+        if observed is not None and observed[0] == mode:
+            return deepcopy(observed[1])
+        return None
+
+    def has_mode_draft(self, entry_id: str, inverter_id: str, mode: int) -> bool:
+        return str(mode) in self._data.get(entry_id, {}).get(inverter_id, {})
+
+    def set_device_mode(
+        self, entry_id: str, inverter_id: str, mode: int, params: dict[str, Any] | None
+    ) -> None:
+        self._device_data.setdefault(entry_id, {})[inverter_id] = (mode, deepcopy(params))
 
     def set_mode_raw(self, entry_id: str, inverter_id: str, mode: int, raw: dict[str, Any]) -> None:
-        self._data.setdefault(entry_id, {}).setdefault(inverter_id, {})[str(mode)] = raw
+        self._data.setdefault(entry_id, {}).setdefault(inverter_id, {})[str(mode)] = deepcopy(raw)
         self._dirty = True
 
     async def async_save_if_dirty(self) -> None:

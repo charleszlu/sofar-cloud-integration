@@ -12,12 +12,16 @@ Typed synchronous Python client for the SofarCloud Open API using httpx and Pyda
 
 ## Installation
 
-Install in editable mode:
+Development targets Python 3.14.2, matching Home Assistant 2026.12 (Python 3.14.2+).
+The HACS minimum is Home Assistant 2025.1, whose Pydantic constraint permits version 2.
+Upgrading the development environment does not upgrade the Python
+interpreter inside Home Assistant.
+
+Install in editable mode with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-python -m venv .venv
+uv sync --locked --extra dev
 source .venv/bin/activate
-pip install -e .[dev]
 ```
 
 ## Basic Usage
@@ -132,6 +136,16 @@ Optional flags:
 - `--port 8080` to change port
 - `--spec custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml` to point to a different spec file
 
+To test work-mode reading, authorize with a bearer token in Swagger UI:
+
+1. Use **Device Command → Dispatch hybrid inverter energy work mode read** with the
+   device serial number and copy `data.requestId` from the response.
+2. Use **Get hybrid inverter energy work mode read result**, entering that request ID
+   in the query parameter.
+
+These read endpoints are not in the bundled vendor documentation. The Swagger result
+example is based on an observed timing-mode response; other modes are not yet confirmed.
+
 ## Lifetime Energy Sensors
 
 SofarCloud exposes several `Today` energy counters (for example `inv$generationToday`,
@@ -201,10 +215,9 @@ Feed-in priority is **not** offered — it is not documented in the SofarCloud A
 ### Select entity
 
 When controls are enabled a **Work Mode** select entity is created per inverter
-(`select.sofarcloud_<device>_work_mode`, disabled by default). Selecting
-**Self-consumption** from the entity sends a command immediately. For all other modes
-you must use the `sofarcloud.set_work_mode` service because additional parameters are
-required.
+(`select.sofarcloud_<device>_work_mode`). Selecting a mode sends a command immediately,
+using the parameter fields for modes that need them. You can also use the
+`sofarcloud.set_work_mode` service.
 
 ### Service: `sofarcloud.set_work_mode`
 
@@ -257,7 +270,7 @@ data:
     timing:
       - ruleNo: 0
         chargeEnable: 1
-        dischargeEnable: 0
+        disChargeEnable: 0
         chargeStartTime: "06:00"
         chargeEndTime: "10:00"
         dischargeStartTime: "18:00"
@@ -327,14 +340,30 @@ and `trace_id`. No secrets are included in the event.
 If you supply `callback_url`, SofarCloud will POST the command result to that URL when the
 inverter responds.
 
-### Current work mode limitation
+### Reading the current work mode
 
-The SofarCloud realtime API does not include a telemetry field that reports the current
-work mode. The Work Mode select entity therefore:
+With work-mode controls enabled, the integration dispatches a read and retrieves its
+result at startup and on the configured refresh interval. Both read endpoints require
+SofarCloud permissions. A failed or incomplete result is retried on the next refresh
+up to three times before a new read is dispatched; other telemetry continues to update.
 
-- Sets `mode_state_source = "unknown"`.
-- Only tracks `last_commanded_mode`, which reflects what the integration last commanded, not a confirmed inverter state.
-- Never claims to know the confirmed current mode.
+After a select command is accepted, the Work Mode select shows the requested mode with
+`mode_state_source: pending`; this does not confirm the inverter applied it. The next
+successful read dispatched after the command replaces it with the device's reported mode,
+even if that differs. Earlier in-flight reads and failed reads leave the selection pending
+until a fresh read succeeds. No extra refresh is requested. Pending state is not persisted
+across integration restarts.
+
+Otherwise, `mode_state_source` is `device`, `stale` after a read failure, or `unknown`
+before the first successful read. `last_read_mode`, `mode_last_read_time`, `mode_read_error`,
+and `read_params` describe the last observation; `last_commanded_mode` records the last
+select command separately.
+
+Parameter fields show the read configuration for the current mode when no local draft
+exists. Existing or edited drafts take precedence and are retained across restarts;
+`params_source` indicates `device` or `draft` for the current mode. Reading settings
+does not send a command or overwrite a draft. The read response has only been observed
+for timing mode, so other modes may need additional support.
 
 	## Home Assistant Custom Integration (HACS)
 

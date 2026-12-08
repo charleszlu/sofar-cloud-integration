@@ -24,6 +24,7 @@ from .const import (
     OPTION_ENABLE_ALARM_NOTIFICATIONS,
     OPTION_ENABLE_INITIAL_DAILY_ENERGY_BACKFILL,
     OPTION_ENABLE_LIFETIME_ENERGY_SENSORS,
+    OPTION_ENABLE_WORK_MODE_CONTROL,
     OPTION_ENERGY_CORRECTION_TOLERANCE_KWH,
     OPTION_ENERGY_RESET_NEAR_ZERO_THRESHOLD_KWH,
     OPTION_LIFETIME_ENERGY_SENSOR_FIELDS,
@@ -49,6 +50,8 @@ from .energy_accumulator import (
     make_accumulator_key,
     update_energy_accumulator,
 )
+from .work_mode_params import SofarCloudWorkModeParamsStore
+from .work_mode_reader import WorkModeReader
 
 
 @dataclass
@@ -66,11 +69,15 @@ class SofarCloudDataUpdateCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         entry: ConfigEntry,
         options: dict[str, Any],
         accumulator_store,
+        work_mode_params_store: SofarCloudWorkModeParamsStore,
     ) -> None:
         self.client = client
         self.entry = entry
         self.options = options
         self._accumulator_store = accumulator_store
+        self._work_mode_params_store = work_mode_params_store
+        self._work_mode_reader = WorkModeReader(client)
+        self._work_mode_observations: dict[str, dict[str, Any]] = {}
         self._alarm_bootstrapped = False
         self._alarm_records: dict[str, dict[str, dict[str, Any]]] = {}
         self._alarm_event_seq = 0
@@ -526,6 +533,24 @@ class SofarCloudDataUpdateCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
                 "realtime": realtime_data,
                 "alarms": alarm_summary,
             }
+            if self.options.get(OPTION_ENABLE_WORK_MODE_CONTROL, False):
+                if not device_sn:
+                    per_device[unique_device_id]["work_mode_error"] = "Missing device serial number"
+                else:
+                    try:
+                        result, started_at = self._work_mode_reader.read(str(device_sn))
+                        per_device[unique_device_id]["work_mode"] = {
+                            "mode": result.mode,
+                            "params": (
+                                result.params.model_dump(exclude_none=True)
+                                if result.params is not None else None
+                            ),
+                            "read_at": datetime.now(tz=UTC).isoformat(),
+                            "read_started_monotonic": started_at,
+                        }
+                    except (SofarCloudAuthError, SofarCloudRateLimitError, SofarCloudAPIError) as err:
+                        self.logger.warning("Unable to read work mode for %s: %s", device_sn, err)
+                        per_device[unique_device_id]["work_mode_error"] = str(err)
 
         counts = Counter(str(row.get("deviceType", "unknown")) for row in rows)
         self._alarm_bootstrapped = True
@@ -538,10 +563,23 @@ class SofarCloudDataUpdateCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
             "last_update_error": None,
         }
 
+    def _apply_work_mode_reads(self, payload: dict[str, Any]) -> None:
+        for inverter_id, inverter in payload.get("inverters", {}).items():
+            observed = inverter.get("work_mode")
+            if observed is not None:
+                self._work_mode_observations[inverter_id] = observed
+                self._work_mode_params_store.set_device_mode(
+                    self.entry.entry_id, inverter_id, observed["mode"], observed["params"]
+                )
+            elif "work_mode_error" in inverter:
+                inverter["work_mode"] = self._work_mode_observations.get(inverter_id)
+
     async def _async_update_data(self) -> Dict[str, Any]:
         try:
             payload = await self.hass.async_add_executor_job(self._fetch_update_payload_sync)
-            return await self._apply_lifetime_energy_accumulators(payload)
+            payload = await self._apply_lifetime_energy_accumulators(payload)
+            self._apply_work_mode_reads(payload)
+            return payload
         except SofarCloudAuthError as err:
             raise ConfigEntryAuthFailed("Authentication failed") from err
         except SofarCloudRateLimitError as err:

@@ -1,15 +1,11 @@
-"""Work mode validation and HA service/select entity for SofarCloud inverters.
-
-Current work mode is NOT shown from live telemetry because no telemetry field
-for work mode exists in the OpenAPI spec or live realtime payload.
-Only last_commanded_mode is tracked; it must not be labelled as confirmed state.
-"""
+"""Work mode validation and HA service/select entity for SofarCloud inverters."""
 from __future__ import annotations
 
 import asyncio
 import logging
 import re
 from datetime import datetime, timezone
+from time import monotonic
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -235,15 +231,7 @@ def validate_and_build_params(mode: int, raw_params: dict[str, Any] | None) -> E
 # ---------------------------------------------------------------------------
 
 class SofarCloudWorkModeSelect(CoordinatorEntity[SofarCloudDataUpdateCoordinator], SelectEntity):
-    """Select entity for inverter work mode.
-
-    Sending a command is only possible for modes that require no extra params
-    (currently self-consumption). For all other modes, instruct the user to
-    call the sofarcloud.set_work_mode service with params.
-
-    Current mode is NEVER inferred from telemetry; mode_state_source is always
-    'unknown'.
-    """
+    """Select entity showing the observed or pending work mode."""
 
     _attr_entity_registry_enabled_default = True
     _attr_has_entity_name = True
@@ -265,6 +253,7 @@ class SofarCloudWorkModeSelect(CoordinatorEntity[SofarCloudDataUpdateCoordinator
         self._last_commanded_mode: str | None = None
         self._last_command_request_id: str | None = None
         self._last_command_time: str | None = None
+        self._last_command_accepted_monotonic: float | None = None
 
     @property
     def _inverter_payload(self) -> dict[str, Any] | None:
@@ -286,15 +275,47 @@ class SofarCloudWorkModeSelect(CoordinatorEntity[SofarCloudDataUpdateCoordinator
     def available(self) -> bool:
         return self._inverter_payload is not None
 
+    def _mode_is_pending(self, observed: dict[str, Any] | None) -> bool:
+        if self._last_command_accepted_monotonic is None:
+            return False
+        return observed is None or observed.get("read_started_monotonic", 0) <= (
+            self._last_command_accepted_monotonic
+        )
+
     @property
     def current_option(self) -> str | None:
-        # No telemetry field exists; reflect the last commanded mode only.
-        return self._last_commanded_mode
+        observed = (self._inverter_payload or {}).get("work_mode")
+        if self._mode_is_pending(observed):
+            return self._last_commanded_mode
+        if observed is None:
+            return None
+        return describe_energy_storage_work_mode(observed["mode"])
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        payload = self._inverter_payload or {}
+        observed = payload.get("work_mode")
+        error = payload.get("work_mode_error")
+        stale = error is not None or not self.coordinator.last_update_success
+        if self._mode_is_pending(observed):
+            source = "pending"
+        else:
+            source = "unknown" if observed is None else ("stale" if stale else "device")
+        params_source = None
+        if observed is not None:
+            if self._store.has_mode_draft(self._entry.entry_id, self._inverter_id, observed["mode"]):
+                params_source = "draft"
+            elif observed["params"] is not None:
+                params_source = "device"
         return {
-            "mode_state_source": "unknown",
+            "mode_state_source": source,
+            "last_read_mode": (
+                describe_energy_storage_work_mode(observed["mode"]) if observed else None
+            ),
+            "mode_last_read_time": observed["read_at"] if observed else None,
+            "mode_read_error": error,
+            "read_params": observed["params"] if observed else None,
+            "params_source": params_source,
             "last_commanded_mode": self._last_commanded_mode,
             "last_command_request_id": self._last_command_request_id,
             "last_command_time": self._last_command_time,
@@ -368,6 +389,7 @@ class SofarCloudWorkModeSelect(CoordinatorEntity[SofarCloudDataUpdateCoordinator
                 request_id = response.get("requestId")
 
         self._last_commanded_mode = describe_energy_storage_work_mode(mode)
+        self._last_command_accepted_monotonic = monotonic()
         self._last_command_request_id = str(request_id) if request_id is not None else None
         self._last_command_time = datetime.now(tz=timezone.utc).isoformat()
 

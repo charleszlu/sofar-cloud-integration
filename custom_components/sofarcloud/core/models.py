@@ -314,6 +314,12 @@ class EnergyStorageParams(SofarBaseModel):
     generator: Optional[GeneratorParams] = None
 
 
+class EnergyStorageReadResult(SofarBaseModel):
+    deviceSn: str
+    mode: int = Field(strict=True)
+    params: Optional[EnergyStorageParams] = None
+
+
 class EnergyStorageSetRequest(SofarBaseModel):
     deviceSn: str
     mode: Union[EnergyStorageWorkMode, int]

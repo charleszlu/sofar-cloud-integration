@@ -38,6 +38,7 @@ from .models import (
 	DeviceSnRequest,
 	DeviceStatisticsRequest,
 	DeviceTreeRequest,
+	EnergyStorageReadResult,
 	EnergyStorageSetRequest,
 	InterfaceData,
 	ModifyStationRequest,
@@ -128,7 +129,7 @@ class SofarCloudClient:
 			accountType=self._account_type,
 			password=self._password,
 		)
-		response = self._post_json(
+		response = self._request_json(
 			endpoint=_TOKEN_ENDPOINT,
 			body=payload.model_dump(exclude_none=True),
 			include_auth_header=False,
@@ -412,11 +413,43 @@ class SofarCloudClient:
 			unsafe=True,
 		)
 
-	def _request_authenticated(self, endpoint: str, body: Dict[str, Any], unsafe: bool = False) -> Dict[str, Any]:
+	def read_energy_storage_mode(self, device_sn: str) -> str:
+		endpoint = "/deviceCmd/v2/energyStorage/read"
+		data = self._request_authenticated(endpoint, DeviceSnRequest(deviceSn=device_sn).model_dump())
+		request_id = data.get("requestId")
+		if isinstance(request_id, bool) or not isinstance(request_id, (str, int)) or not str(request_id):
+			raise SofarCloudAPIError(ErrorContext(endpoint=endpoint, message="Missing or invalid requestId"))
+		return str(request_id)
+
+	def get_energy_storage_read_result(self, request_id: str) -> EnergyStorageReadResult:
+		endpoint = "/deviceCmd/v2/energyStorage/read/result"
+		data = self._request_authenticated(
+			endpoint,
+			method="GET",
+			params={"requestId": request_id},
+		)
+		try:
+			return EnergyStorageReadResult.model_validate(data)
+		except ValidationError as exc:
+			raise SofarCloudAPIError(
+				ErrorContext(endpoint=endpoint, message="Invalid or incomplete work mode read result")
+			) from exc
+
+	def _request_authenticated(
+		self,
+		endpoint: str,
+		body: Optional[Dict[str, Any]] = None,
+		unsafe: bool = False,
+		*,
+		method: str = "POST",
+		params: Optional[Dict[str, Any]] = None,
+	) -> Dict[str, Any]:
 		self._ensure_authenticated()
-		wrapped, response = self._wrapped_post(
+		wrapped, response = self._wrapped_request(
 			endpoint=endpoint,
 			body=body,
+			method=method,
+			params=params,
 			include_auth_header=True,
 			retry_allowed=True,
 			unsafe=unsafe,
@@ -425,9 +458,11 @@ class SofarCloudClient:
 		if self._is_auth_failure(wrapped, response.status_code):
 			LOGGER.info("Protected request authentication failure; re-authenticating and retrying once")
 			self.authenticate()
-			wrapped, response = self._wrapped_post(
+			wrapped, response = self._wrapped_request(
 				endpoint=endpoint,
 				body=body,
+				method=method,
+				params=params,
 				include_auth_header=True,
 				retry_allowed=False,
 				unsafe=unsafe,
@@ -449,18 +484,22 @@ class SofarCloudClient:
 		if self._auth.should_reauthenticate(now=self._clock()):
 			self.authenticate()
 
-	def _wrapped_post(
+	def _wrapped_request(
 		self,
 		*,
 		endpoint: str,
-		body: Dict[str, Any],
+		body: Optional[Dict[str, Any]],
+		method: str,
+		params: Optional[Dict[str, Any]],
 		include_auth_header: bool,
 		retry_allowed: bool,
 		unsafe: bool,
 	) -> tuple[CommonResponse, httpx.Response]:
-		response = self._post_json(
+		response = self._request_json(
 			endpoint=endpoint,
 			body=body,
+			method=method,
+			params=params,
 			include_auth_header=include_auth_header,
 			retry_allowed=retry_allowed,
 			unsafe=unsafe,
@@ -468,14 +507,16 @@ class SofarCloudClient:
 		wrapped = self._parse_response(endpoint, response)
 		return wrapped, response
 
-	def _post_json(
+	def _request_json(
 		self,
 		*,
 		endpoint: str,
-		body: Dict[str, Any],
+		body: Optional[Dict[str, Any]],
 		include_auth_header: bool,
 		retry_allowed: bool,
 		unsafe: bool,
+		method: str = "POST",
+		params: Optional[Dict[str, Any]] = None,
 	) -> httpx.Response:
 		attempts = self._retry_max_attempts if retry_allowed else 1
 		last_error: Optional[Exception] = None
@@ -492,7 +533,7 @@ class SofarCloudClient:
 				headers["Authorization"] = f"Bearer {token}"
 
 			try:
-				response = self._client.post(endpoint, json=body, headers=headers)
+				response = self._client.request(method, endpoint, json=body, params=params, headers=headers)
 			except httpx.TransportError as exc:
 				last_error = exc
 				if attempt >= attempts or not self._should_retry(endpoint=endpoint, unsafe=unsafe):

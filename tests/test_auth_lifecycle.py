@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from typing import Any, Dict, List
 
@@ -90,6 +91,107 @@ def test_authorization_header_on_protected_requests(client: SofarCloudClient, ht
     )
     result = client.get_interfaces()
     assert result.interface == ["/device/v2/page"]
+
+
+def test_energy_storage_read_dispatch_and_result(client: SofarCloudClient, httpx_mock: Any) -> None:
+    httpx_mock.add_response(
+        method="POST",
+        url="https://eu.sofarcloud.com/api/openapi/account/v2/token",
+        json=_token_payload(token="token-xyz"),
+    )
+
+    def dispatch(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"] == "Bearer token-xyz"
+        assert json.loads(request.content) == {"deviceSn": "SN-TEST"}
+        return httpx.Response(200, json={"code": "0", "data": {"requestId": "123"}})
+
+    def result(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"] == "Bearer token-xyz"
+        assert request.url.params["requestId"] == "123"
+        assert request.content == b""
+        return httpx.Response(200, json=_ok_payload({
+            "deviceSn": "SN-TEST",
+            "mode": 2,
+            "callBackUrl": "",
+            "params": {"timing": [
+                {"ruleNo": 0, "chargeEnable": 1, "disChargeEnable": 1,
+                 "chargeStartTime": "11:00", "chargePower": 10000},
+                {"ruleNo": 1, "chargeEnable": 0, "disChargeEnable": 0},
+            ]},
+        }, code="0"))
+
+    httpx_mock.add_callback(
+        dispatch, method="POST",
+        url="https://eu.sofarcloud.com/api/openapi/deviceCmd/v2/energyStorage/read",
+    )
+    httpx_mock.add_callback(
+        result, method="GET",
+        url="https://eu.sofarcloud.com/api/openapi/deviceCmd/v2/energyStorage/read/result?requestId=123",
+    )
+    request_id = client.read_energy_storage_mode("SN-TEST")
+    read = client.get_energy_storage_read_result(request_id)
+    assert read.mode == 2
+    assert read.params is not None
+    assert read.params.timing is not None
+    assert read.params.timing[0].disChargeEnable == 1
+    assert read.params.timing[1].disChargeEnable == 0
+
+
+@pytest.mark.parametrize("data", [{}, {"requestId": ""}, {"requestId": True}])
+def test_energy_storage_read_rejects_invalid_request_id(
+    client: SofarCloudClient, httpx_mock: Any, data: Dict[str, Any]
+) -> None:
+    httpx_mock.add_response(
+        method="POST",
+        url="https://eu.sofarcloud.com/api/openapi/account/v2/token",
+        json=_token_payload(),
+    )
+    httpx_mock.add_response(
+        method="POST",
+        url="https://eu.sofarcloud.com/api/openapi/deviceCmd/v2/energyStorage/read",
+        json={"code": "0", "data": data},
+    )
+    with pytest.raises(SofarCloudAPIError, match="requestId"):
+        client.read_energy_storage_mode("SN-TEST")
+
+
+def test_energy_storage_incomplete_result_is_not_success(
+    client: SofarCloudClient, httpx_mock: Any
+) -> None:
+    httpx_mock.add_response(
+        method="POST",
+        url="https://eu.sofarcloud.com/api/openapi/account/v2/token",
+        json=_token_payload(),
+    )
+    httpx_mock.add_response(
+        method="GET",
+        url="https://eu.sofarcloud.com/api/openapi/deviceCmd/v2/energyStorage/read/result?requestId=123",
+        json={"code": "0", "data": None},
+    )
+    with pytest.raises(SofarCloudAPIError, match="Invalid or incomplete"):
+        client.get_energy_storage_read_result("123")
+
+
+def test_energy_storage_result_reauthenticates_on_expired_token(
+    client: SofarCloudClient, httpx_mock: Any
+) -> None:
+    token_url = "https://eu.sofarcloud.com/api/openapi/account/v2/token"
+    result_url = (
+        "https://eu.sofarcloud.com/api/openapi/deviceCmd/v2/energyStorage/read/result?requestId=123"
+    )
+    httpx_mock.add_response(method="POST", url=token_url, json=_token_payload(token="old"))
+    httpx_mock.add_response(
+        method="GET", url=result_url, status_code=401,
+        json={"code": "401", "message": "token expired"},
+    )
+    httpx_mock.add_response(method="POST", url=token_url, json=_token_payload(token="new"))
+
+    def result(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"] == "Bearer new"
+        return httpx.Response(200, json={"code": "0", "data": {"deviceSn": "SN", "mode": 0}})
+
+    httpx_mock.add_callback(result, method="GET", url=result_url)
+    assert client.get_energy_storage_read_result("123").mode == 0
 
 
 def test_refresh_by_refresh_token_raises_not_implemented(client: SofarCloudClient) -> None:

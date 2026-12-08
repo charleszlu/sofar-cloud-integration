@@ -1,6 +1,6 @@
 {
   "name": "Python with uv",
-  "image": "ghcr.io/astral-sh/uv:python3.12-bookworm",
+  "image": "ghcr.io/astral-sh/uv:python3.14-trixie",
   "features": {
     "ghcr.io/devcontainers/features/git:1": {}
   },
@@ -12,7 +12,7 @@
         "charliermarsh.ruff"
       ],
       "settings": {
-        "python.defaultInterpreterPath": "/workspace/.venv/bin/python"
+        "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python"
       }
     }
   },

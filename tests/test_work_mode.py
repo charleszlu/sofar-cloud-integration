@@ -5,7 +5,10 @@ homeassistant is not installed in the test environment.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
+import yaml
 
 from custom_components.sofarcloud.core.definitions import (
     describe_energy_storage_work_mode,
@@ -32,6 +35,50 @@ except ImportError:
     _SVE = Exception  # type: ignore[assignment,misc]
 
 _requires_ha = pytest.mark.skipif(not _HA_AVAILABLE, reason="homeassistant not installed")
+
+
+def test_openapi_work_mode_read_and_result() -> None:
+    spec_path = (
+        Path(__file__).resolve().parents[1]
+        / "custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml"
+    )
+    spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+    paths = spec["paths"]
+    read = paths["/deviceCmd/v2/energyStorage/read"]["post"]
+    media_type = "application/json"
+    body = read["requestBody"]["content"][media_type]
+    assert body["schema"] == {"$ref": "#/components/schemas/DeviceSnRequest"}
+    assert set(body["examples"]["byDeviceSn"]["value"]) == {"deviceSn"}
+    accepted = read["responses"]["200"]["content"][media_type]
+    assert accepted["examples"]["accepted"]["value"]["code"] == "0"
+    assert isinstance(accepted["examples"]["accepted"]["value"]["data"]["requestId"], str)
+    assert "traceId" not in accepted["schema"].get("required", [])
+    assert "callbacks" not in read
+
+    result_path = paths["/deviceCmd/v2/energyStorage/read/result"]
+    assert set(result_path) == {"get"}
+    result = result_path["get"]
+    assert "requestBody" not in result
+    assert any(
+        p["name"] == "requestId" and p["in"] == "query" and p["required"]
+        and p["schema"]["type"] == "string"
+        for p in result["parameters"]
+    )
+    result_content = result["responses"]["200"]["content"][media_type]
+    schema = result_content["schema"]["properties"]
+    data_schema = schema["data"]["properties"]
+    assert data_schema["callBackUrl"]["type"] == "string"
+    assert data_schema["params"]["properties"]["timing"]["items"] == {
+        "$ref": "#/components/schemas/TimingRule"
+    }
+    example = result_content["examples"]["timing"]["value"]
+    assert example["code"] == "0"
+    assert example["data"]["callBackUrl"] == ""
+    assert example["data"]["mode"] == 2
+    rules = example["data"]["params"]["timing"]
+    assert [rule["ruleNo"] for rule in rules] == [0, 1, 2, 3]
+    assert rules[0]["disChargeEnable"] == 1
+    assert rules[1]["disChargeEnable"] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -344,11 +391,13 @@ def test_no_work_mode_telemetry_field_in_sample_payload() -> None:
     )
 
 
+@_requires_ha
 def test_select_entity_attributes_expose_mode_state_source_unknown() -> None:
     from custom_components.sofarcloud.work_mode import SofarCloudWorkModeSelect
 
     class FakeCoordinator:
         data = {"inverters": {}}
+        last_update_success = True
 
     class FakeEntry:
         entry_id = "test-entry"
@@ -360,6 +409,7 @@ def test_select_entity_attributes_expose_mode_state_source_unknown() -> None:
     entity._last_commanded_mode = None
     entity._last_command_request_id = None
     entity._last_command_time = None
+    entity._last_command_accepted_monotonic = None
 
     attrs = entity.extra_state_attributes
     assert attrs["mode_state_source"] == "unknown"

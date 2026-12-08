@@ -5,10 +5,33 @@ Typed synchronous Python client for the SofarCloud Open API using httpx and Pyda
 ## OpenAPI Contract Notes
 
 - Source of truth: [custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml](custom_components/sofarcloud/openapi/sofarcloud.openapi.yaml)
-- Token acquisition endpoint: POST /account/v2/token (operationId: getToken)
-- The API returns token and refreshToken in the token response.
 - The current OpenAPI spec does not document any refresh-token renewal endpoint.
 - This client stores refreshToken for metadata and future compatibility, but renewal is credential-based re-authentication via POST /account/v2/token.
+
+## Required SofarCloud API Permissions
+
+Contact Sofar to obtain your App ID and App Secret and to have the following
+interfaces granted to your application account for use with the Home Assistant
+integration:
+
+| API interface | Method | When it is used |
+|---------------|--------|-----------------|
+| `/account/v2/token` | POST | Always; authenticates and obtains an access token |
+| `/device/v2/page` | POST | Always; discovers devices during setup and refreshes |
+| `/device/v2/realTime` | POST | Always; polls inverter telemetry |
+| `/device/v2/alarm` | POST | Always; polls inverter alarms |
+| `/deviceCmd/v2/powerOnOrOff/set` | POST | When remote power control is enabled |
+| `/deviceCmd/v2/energyStorage/set` | POST | When work mode is set (work-mode controls or the `sofarcloud.set_work_mode` service) |
+| `/deviceCmd/v2/energyStorage/read` | POST | When work-mode controls are enabled; reads the current mode |
+| `/deviceCmd/v2/energyStorage/read/result` | GET | When work-mode controls are enabled; retrieves the asynchronous read result |
+
+The integration does not call `/account/v2/interface` to inspect permissions.
+
+The other supplied interfaces are not currently called by the Home Assistant
+integration and do not need to be granted for it: `/deviceCmd/v2/powerControl/set`,
+`/station/v2/create`, `/station/v2/page`, `/station/v2/edit`,
+`/station/v2/realTime`, `/station/v2/history`, `/station/v2/device/page`,
+`/device/v2/tree`, and `/device/v2/statistics`.
 
 ## Installation
 
